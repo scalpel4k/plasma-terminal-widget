@@ -94,6 +94,8 @@ public:
     Q_INVOKABLE QString createProfile(const QString &name, const QString &baseId) const;
     /** Remove the user's profile file @p id. The default profile is never removed. */
     Q_INVOKABLE bool deleteProfile(const QString &id) const;
+    /** The folders profiles are read from, the user's first. */
+    Q_INVOKABLE QStringList profileDirectories() const;
     /** profile(defaultProfileId()). */
     Q_INVOKABLE QVariantMap konsoleProfile() const;
     /** True if @p path is an existing directory. */

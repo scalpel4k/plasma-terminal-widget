@@ -56,6 +56,15 @@ Item {
             clip: true
             model: manager.entries
             spacing: Kirigami.Units.smallSpacing
+            Layout.minimumHeight: Kirigami.Units.gridUnit * 6
+
+            Kirigami.PlaceholderMessage {
+                anchors.centerIn: parent
+                width: parent.width - Kirigami.Units.gridUnit * 2
+                visible: list.count === 0
+                text: i18n("No profiles found")
+                explanation: i18n("Looked in: %1", TerminalInfo.profileDirectories().join(", "))
+            }
 
             delegate: QQC2.ItemDelegate {
                 id: row

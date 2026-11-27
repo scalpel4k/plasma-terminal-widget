@@ -194,3 +194,8 @@ QVariantMap TerminalInfo::konsoleProfile() const
 {
     return profile(defaultProfileId());
 }
+
+QStringList TerminalInfo::profileDirectories() const
+{
+    return ProfilePaths::dirs();
+}
