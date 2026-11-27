@@ -60,6 +60,8 @@ Item {
 
     signal bell
     signal contextMenuRequested(real x, real y)
+    signal newTabRequested
+    signal tabStepRequested(int delta)
     // The process ended after running for @p lived milliseconds. What follows
     // (close the tab, start again, keep the screen) is the pane's call.
     signal ended(real lived)
@@ -334,6 +336,20 @@ Item {
                         tab.lastLived = Date.now() - startedAt;
                         tab.sessionEnded = cfg.exitAction !== 2;
                         endedTimer.restart();
+                    }
+                }
+
+                // Ctrl+N opens a tab like this one, Shift+Left/Right walk the tabs.
+                Keys.onPressed: event => {
+                    if (!cfg.builtInShortcuts) {
+                        return;
+                    }
+                    if (event.modifiers === Qt.ControlModifier && event.key === Qt.Key_N) {
+                        tab.newTabRequested();
+                        event.accepted = true;
+                    } else if (event.modifiers === Qt.ShiftModifier && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) {
+                        tab.tabStepRequested(event.key === Qt.Key_Left ? -1 : 1);
+                        event.accepted = true;
                     }
                 }
 

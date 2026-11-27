@@ -288,6 +288,11 @@ Item {
                         tabModel.setProperty(index, "iconName", iconName);
                     }
 
+                    onNewTabRequested: profileId => pane.addTab(profileId, true)
+                    onTabStepRequested: delta => {
+                        pane.tabIndex = (pane.tabIndex + delta + tabModel.count) % tabModel.count;
+                        pane.focusTerminal();
+                    }
                     onBell: title => pane.notifyBell(title)
                     onEnded: lived => pane.tabEnded(index, lived)
                     onContextMenuRequested: (x, y) => {

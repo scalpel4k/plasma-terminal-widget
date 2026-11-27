@@ -45,6 +45,9 @@ Item {
 
     signal bell(string title)
     signal contextMenuRequested(real x, real y)
+    // Ctrl+N: a new tab with the profile of the focused terminal.
+    signal newTabRequested(string profileId)
+    signal tabStepRequested(int delta)
     // The only terminal of the tab ended after @p lived milliseconds. With
     // several terminals the tab closes the one that ended by itself.
     signal ended(real lived)
@@ -228,6 +231,11 @@ Item {
                     tab.focusedCell = cellId;
                 }
             }
+            onNewTabRequested: {
+                const row = tab.cellRow(cellId);
+                tab.newTabRequested(row >= 0 ? cellModel.get(row).profileId : tab.profileId);
+            }
+            onTabStepRequested: delta => tab.tabStepRequested(delta)
             onBell: tab.bell(title)
             onEnded: lived => tab.cellEnded(cellId, lived)
             onContextMenuRequested: (x, y) => tab.contextMenuRequested(x, y)
