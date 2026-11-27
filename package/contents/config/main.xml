@@ -154,6 +154,10 @@ COLORTERM=truecolor</default>
             <label>Characters counted as part of a word on double click</label>
             <default>:@-./_~</default>
         </entry>
+        <entry name="focusOnHover" type="Bool">
+            <label>Give a terminal the keyboard focus when the pointer is over it</label>
+            <default>true</default>
+        </entry>
         <entry name="wheelMode" type="Int">
             <label>0 = wheel scrolls the scrollback and Shift+wheel sends arrow keys, 1 = the other way round</label>
             <default>1</default>

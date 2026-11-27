@@ -195,6 +195,21 @@ Item {
         scrollBarFade.restart();
     }
 
+    // Focus follows the pointer. A handler, not a MouseArea, so the terminal
+    // underneath still gets every click and wheel event.
+    HoverHandler {
+        onHoveredChanged: {
+            if (!hovered || !cfg.focusOnHover) {
+                return;
+            }
+            tab.focusTerminal();
+            // The window itself may not be the active one: a widget on the desktop.
+            if (tab.Window.window && !tab.Window.window.active) {
+                tab.Window.window.requestActivate();
+            }
+        }
+    }
+
     MouseArea {
         id: hover
         anchors.fill: parent

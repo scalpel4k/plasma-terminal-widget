@@ -15,6 +15,7 @@ KCM.SimpleKCM {
     property bool cfg_builtInShortcuts
     property bool cfg_wheelZoom
     property bool cfg_focusOnClick
+    property bool cfg_focusOnHover
     property bool cfg_readOnly
     property int cfg_bellMode
     property string cfg_wordCharacters
@@ -47,6 +48,12 @@ KCM.SimpleKCM {
                 text: i18n("Focus the terminal when it is clicked")
                 checked: page.cfg_focusOnClick
                 onToggled: page.cfg_focusOnClick = checked
+            }
+
+            QQC2.CheckBox {
+                text: i18n("Focus the terminal when the pointer is over it")
+                checked: page.cfg_focusOnHover
+                onToggled: page.cfg_focusOnHover = checked
             }
 
             QQC2.CheckBox {
