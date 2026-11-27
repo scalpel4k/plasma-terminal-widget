@@ -116,6 +116,10 @@ KCM.SimpleKCM {
             ]
         }
 
+        ProfileHint {
+            Layout.fillWidth: true
+        }
+
         Kirigami.FormLayout {
             Layout.fillWidth: true
 

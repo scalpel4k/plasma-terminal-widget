@@ -216,6 +216,11 @@ QString TerminalInfo::defaultShell() const
     return QStringLiteral("/bin/bash");
 }
 
+bool TerminalInfo::directoryExists(const QString &path) const
+{
+    return !path.isEmpty() && QFileInfo(path).isDir();
+}
+
 QString TerminalInfo::homeDirectory() const
 {
     return QDir::homePath();

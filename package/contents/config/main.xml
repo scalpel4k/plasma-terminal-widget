@@ -59,6 +59,10 @@
             <label>Antialias glyphs</label>
             <default>true</default>
         </entry>
+        <entry name="keepOpen" type="Bool">
+            <label>Keep the popup open when it loses focus</label>
+            <default>false</default>
+        </entry>
         <entry name="widthRatio" type="Double">
             <label>Width as a fraction of the screen, set by resizing the widget; 0 = not set yet</label>
             <default>0</default>
@@ -149,6 +153,14 @@ COLORTERM=truecolor</default>
         <entry name="wordCharacters" type="String">
             <label>Characters counted as part of a word on double click</label>
             <default>:@-./_~</default>
+        </entry>
+        <entry name="restoreTabs" type="Bool">
+            <label>Open the tabs that were open last time instead of starting with one new tab</label>
+            <default>false</default>
+        </entry>
+        <entry name="savedTabs" type="String">
+            <label>The open tabs as JSON, kept for restoreTabs</label>
+            <default></default>
         </entry>
         <entry name="exitAction" type="Int">
             <label>0 = start a new session, 1 = offer a restart button, 2 = leave the last screen</label>

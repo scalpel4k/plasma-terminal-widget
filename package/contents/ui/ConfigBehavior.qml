@@ -19,6 +19,7 @@ KCM.SimpleKCM {
     property int cfg_bellMode
     property string cfg_wordCharacters
     property int cfg_exitAction
+    property bool cfg_restoreTabs
 
     ColumnLayout {
         anchors.left: parent.left
@@ -105,6 +106,23 @@ KCM.SimpleKCM {
                 currentIndex: page.cfg_bellMode
                 onActivated: page.cfg_bellMode = currentIndex
                 Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+            }
+
+            QQC2.ComboBox {
+                Kirigami.FormData.label: i18n("On start:")
+                model: [i18n("Start with one new tab"), i18n("Open the tabs from last time")]
+                currentIndex: page.cfg_restoreTabs ? 1 : 0
+                onActivated: page.cfg_restoreTabs = currentIndex === 1
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 14
+            }
+
+            QQC2.Label {
+                text: i18n("Tabs come back with their layout, profiles and folders, and their programs start again, such as an ssh session. What was on screen does not.")
+                opacity: 0.7
+                font: Kirigami.Theme.smallFont
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 20
             }
 
             QQC2.ComboBox {

@@ -15,6 +15,8 @@ RowLayout {
     property int current: 0
     signal selected(int index)
     signal closeRequested(int index)
+    signal renameRequested(int index)
+    signal tabMenuRequested(int index, Item anchor)
     signal newTabRequested(Item anchor)
 
     spacing: Kirigami.Units.smallSpacing
@@ -55,6 +57,16 @@ RowLayout {
                 TapHandler {
                     acceptedButtons: Qt.MiddleButton
                     onTapped: strip.closeRequested(entry.index)
+                }
+
+                TapHandler {
+                    acceptedButtons: Qt.RightButton
+                    onTapped: strip.tabMenuRequested(entry.index, parent)
+                }
+
+                TapHandler {
+                    acceptedButtons: Qt.LeftButton
+                    onDoubleTapped: strip.renameRequested(entry.index)
                 }
             }
 

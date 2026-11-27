@@ -36,11 +36,15 @@ KCM.SimpleKCM {
             ]
         }
 
+        ProfileHint {
+            Layout.fillWidth: true
+        }
+
         Kirigami.FormLayout {
             Layout.fillWidth: true
 
             QQC2.Label {
-                text: i18n("Program, arguments, working directory, environment and the startup command take effect after Restart Session in the right-click menu.")
+                text: i18n("Program, arguments, working directory, environment and the startup command take effect in a new tab, or after Restart Terminal in the right-click menu.")
                 opacity: 0.7
                 font: Kirigami.Theme.smallFont
                 wrapMode: Text.WordWrap

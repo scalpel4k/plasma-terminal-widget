@@ -44,10 +44,14 @@ Item {
         id: tabModel
     }
 
-    function addTab(profileId, startNow) {
+    // Saved tabs waiting to be opened, and which one a new tab takes.
+    property var restoreStates: []
+
+    function addTab(profileId, startNow, restoreIndex) {
         tabModel.append({
             profileId: profileId,
             startNow: startNow,
+            restoreIndex: restoreIndex === undefined ? -1 : restoreIndex,
             title: i18n("Terminal"),
             iconName: "utilities-terminal"
         });
@@ -72,9 +76,10 @@ Item {
     // A tab that still runs something is not closed without asking.
     function requestClose(index) {
         const t = repeater.itemAt(index);
-        if (t && t.session && t.session.running && t.session.hasActiveProcess) {
+        const running = t ? t.activeProcessName() : "";
+        if (running.length > 0) {
             closeConfirm.index = index;
-            closeConfirm.processName = t.session.foregroundProcess();
+            closeConfirm.processName = running;
             closeConfirm.open();
         } else {
             closeTab(index);
@@ -101,7 +106,55 @@ Item {
         }
     }
 
-    Component.onCompleted: addTab(PT.TerminalInfo.defaultProfileId(), cfg.autoStart)
+    function restoreTabs() {
+        let saved = null;
+        try {
+            saved = JSON.parse(cfg.savedTabs);
+        } catch (error) {
+            saved = null;
+        }
+        if (!saved || !saved.tabs || saved.tabs.length === 0) {
+            return false;
+        }
+        restoreStates = saved.tabs;
+        for (let i = 0; i < saved.tabs.length; i++) {
+            addTab("", true, i);
+        }
+        tabIndex = Math.max(0, Math.min(saved.current || 0, tabModel.count - 1));
+        return true;
+    }
+
+    Component.onCompleted: {
+        if (!(cfg.restoreTabs && restoreTabs())) {
+            addTab(PT.TerminalInfo.defaultProfileId(), cfg.autoStart);
+        }
+    }
+
+    // The open tabs are written down every few seconds while the option is
+    // on; a terminal's folder changes without any signal to wait for. Only a
+    // changed state is written.
+    Timer {
+        interval: 3000
+        repeat: true
+        running: cfg.restoreTabs
+        onTriggered: {
+            const tabs = [];
+            for (let i = 0; i < repeater.count; i++) {
+                const t = repeater.itemAt(i);
+                if (!t) {
+                    return;
+                }
+                tabs.push(t.serialize());
+            }
+            const text = JSON.stringify({
+                current: pane.tabIndex,
+                tabs: tabs
+            });
+            if (text !== cfg.savedTabs) {
+                cfg.savedTabs = text;
+            }
+        }
+    }
 
     function focusTerminal() {
         if (currentTab) {
@@ -168,17 +221,45 @@ Item {
         PlasmaExtras.PlasmoidHeading {
             Layout.fillWidth: true
 
-            contentItem: TabStrip {
-                tabs: tabModel
-                current: pane.tabIndex
-                onSelected: index => {
-                    pane.tabIndex = index;
-                    pane.focusTerminal();
+            contentItem: RowLayout {
+                spacing: Kirigami.Units.smallSpacing
+
+                TabStrip {
+                    Layout.fillWidth: true
+                    tabs: tabModel
+                    current: pane.tabIndex
+                    onSelected: index => {
+                        pane.tabIndex = index;
+                        pane.focusTerminal();
+                    }
+                    onCloseRequested: index => pane.requestClose(index)
+                    onRenameRequested: index => pane.askRename(index)
+                    onTabMenuRequested: (index, anchor) => {
+                        tabMenu.index = index;
+                        tabMenu.parent = anchor;
+                        tabMenu.popup(0, anchor.height);
+                    }
+                    onNewTabRequested: anchor => {
+                        profileMenu.parent = anchor;
+                        profileMenu.popup(0, anchor.height);
+                    }
                 }
-                onCloseRequested: index => pane.requestClose(index)
-                onNewTabRequested: anchor => {
-                    profileMenu.parent = anchor;
-                    profileMenu.popup(0, anchor.height);
+
+                // Only a popup can close on its own; on the desktop there is nothing to pin.
+                PlasmaComponents.ToolButton {
+                    visible: Plasmoid.formFactor !== PlasmaCore.Types.Planar
+                    icon.name: "window-pin"
+                    display: PlasmaComponents.AbstractButton.IconOnly
+                    text: i18n("Keep open")
+                    checkable: true
+                    checked: cfg.keepOpen
+                    onToggled: {
+                        cfg.keepOpen = checked;
+                        pane.focusTerminal();
+                    }
+                    PlasmaComponents.ToolTip.text: text
+                    PlasmaComponents.ToolTip.visible: hovered
+                    PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
                 }
             }
         }
@@ -195,9 +276,9 @@ Item {
                 delegate: TerminalTab {
                     id: tabItem
 
-                    required property int index
-                    required property string profileId
-                    required property bool startNow
+                    profileId: model.profileId
+                    startNow: model.startNow
+                    initialState: model.restoreIndex >= 0 ? pane.restoreStates[model.restoreIndex] : null
 
                     onTitleChanged: tabModel.setProperty(index, "title", title)
                     onIconNameChanged: tabModel.setProperty(index, "iconName", iconName)
@@ -206,7 +287,7 @@ Item {
                         tabModel.setProperty(index, "iconName", iconName);
                     }
 
-                    onBell: pane.notifyBell(title)
+                    onBell: title => pane.notifyBell(title)
                     onEnded: lived => pane.tabEnded(index, lived)
                     onContextMenuRequested: (x, y) => {
                         const p = pane.mapFromItem(null, x, y);
@@ -223,6 +304,63 @@ Item {
         id: profileMenu
         onChosen: profileId => pane.addTab(profileId, true)
         onClosed: pane.focusTerminal()
+    }
+
+    function askRename(index) {
+        const t = repeater.itemAt(index);
+        if (!t) {
+            return;
+        }
+        tabIndex = index;
+        renamePopup.index = index;
+        renameField.text = t.title;
+        renamePopup.open();
+        renameField.selectAll();
+        renameField.forceActiveFocus();
+    }
+
+    PlasmaComponents.Menu {
+        id: tabMenu
+
+        property int index: -1
+
+        PlasmaComponents.MenuItem {
+            text: i18n("Rename Tab…")
+            icon.name: "edit-rename"
+            onTriggered: pane.askRename(tabMenu.index)
+        }
+
+        PlasmaComponents.MenuItem {
+            text: i18n("Close Tab")
+            icon.name: "tab-close"
+            onTriggered: pane.requestClose(tabMenu.index)
+        }
+    }
+
+    // An empty name gives the tab back its own title.
+    QQC2.Popup {
+        id: renamePopup
+
+        property int index: -1
+
+        parent: QQC2.Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        padding: Kirigami.Units.largeSpacing
+        onClosed: pane.focusTerminal()
+
+        PlasmaComponents.TextField {
+            id: renameField
+            implicitWidth: Kirigami.Units.gridUnit * 16
+            placeholderText: i18n("Tab name")
+            onAccepted: {
+                const t = repeater.itemAt(renamePopup.index);
+                if (t) {
+                    t.customTitle = text.trim();
+                }
+                renamePopup.close();
+            }
+        }
     }
 
     QQC2.Popup {
@@ -290,6 +428,27 @@ Item {
         PlasmaComponents.MenuSeparator {}
 
         PlasmaComponents.MenuItem {
+            text: i18n("Split Left/Right")
+            icon.name: "view-split-left-right"
+            onTriggered: pane.currentTab.splitFocused("h")
+        }
+
+        PlasmaComponents.MenuItem {
+            text: i18n("Split Top/Bottom")
+            icon.name: "view-split-top-bottom"
+            onTriggered: pane.currentTab.splitFocused("v")
+        }
+
+        PlasmaComponents.MenuItem {
+            text: i18n("Close Terminal")
+            icon.name: "view-close"
+            enabled: pane.currentTab !== null && pane.currentTab.cellCount > 1
+            onTriggered: pane.currentTab.closeFocused()
+        }
+
+        PlasmaComponents.MenuSeparator {}
+
+        PlasmaComponents.MenuItem {
             text: i18n("Clear Scrollback and Reset")
             icon.name: "edit-clear-history"
             enabled: pane.session !== null
@@ -297,7 +456,7 @@ Item {
         }
 
         PlasmaComponents.MenuItem {
-            text: i18n("Restart Tab")
+            text: i18n("Restart Terminal")
             icon.name: "view-refresh"
             onTriggered: pane.currentTab.restartSession()
         }
@@ -306,14 +465,6 @@ Item {
             text: i18n("Open in Konsole")
             icon.name: "window"
             onTriggered: pane.openInKonsole()
-        }
-
-        PlasmaComponents.MenuSeparator {}
-
-        PlasmaComponents.MenuItem {
-            text: i18n("Configure Terminal…")
-            icon.name: "configure"
-            onTriggered: Plasmoid.internalAction("configure").trigger()
         }
     }
 
@@ -338,6 +489,16 @@ Item {
             text: i18n("Close Tab")
             icon.name: "tab-close"
             onTriggered: pane.requestClose(pane.tabIndex)
+        },
+        PlasmaCore.Action {
+            text: i18n("Split Left/Right")
+            icon.name: "view-split-left-right"
+            onTriggered: pane.currentTab.splitFocused("h")
+        },
+        PlasmaCore.Action {
+            text: i18n("Split Top/Bottom")
+            icon.name: "view-split-top-bottom"
+            onTriggered: pane.currentTab.splitFocused("v")
         },
         PlasmaCore.Action {
             text: i18n("Copy")

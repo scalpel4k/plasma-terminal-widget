@@ -23,6 +23,10 @@ PlasmoidItem {
 
     Plasmoid.icon: "utilities-terminal"
 
+    // The popup of a panel widget closes when it loses focus, unless the
+    // pin button in the tab strip has been pressed.
+    hideOnWindowDeactivate: !cfg.keepOpen
+
     Plasmoid.backgroundHints: {
         switch (cfg.backgroundMode) {
         case 1:

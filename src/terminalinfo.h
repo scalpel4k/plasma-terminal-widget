@@ -86,6 +86,8 @@ public:
     Q_INVOKABLE QVariantMap profile(const QString &id) const;
     /** profile(defaultProfileId()). */
     Q_INVOKABLE QVariantMap konsoleProfile() const;
+    /** True if @p path is an existing directory. */
+    Q_INVOKABLE bool directoryExists(const QString &path) const;
     /** The user's home directory. */
     Q_INVOKABLE QString homeDirectory() const;
 };
