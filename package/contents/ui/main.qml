@@ -86,8 +86,53 @@ PlasmoidItem {
 
         Layout.minimumWidth: Kirigami.Units.gridUnit * 12
         Layout.minimumHeight: Kirigami.Units.gridUnit * 6
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 32
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 18
+        // The size is a fraction of the screen the widget is on, so the same
+        // widget fits whichever screen Plasma shows it on. The fraction is
+        // whatever the user last resized the widget to; until then the
+        // default size applies.
+        Layout.preferredWidth: root.cfg.widthRatio > 0 ? Math.round(root.cfg.widthRatio * Screen.width) : Kirigami.Units.gridUnit * 32
+        Layout.preferredHeight: root.cfg.heightRatio > 0 ? Math.round(root.cfg.heightRatio * Screen.height) : Kirigami.Units.gridUnit * 18
+
+        // A size change is the user's own only while the screen is the same:
+        // when the screen changes, the new size comes from the stored
+        // fraction and must not be stored back, and neither may the sizes the
+        // layout passes through while the widget settles.
+        property bool settling: true
+
+        Timer {
+            id: settleTimer
+            interval: 1000
+            onTriggered: paneLoader.settling = false
+        }
+
+        Timer {
+            id: saveSizeTimer
+            interval: 400
+            onTriggered: {
+                if (paneLoader.settling || paneLoader.width <= 0 || paneLoader.height <= 0 || Screen.width <= 0 || Screen.height <= 0) {
+                    return;
+                }
+                const w = paneLoader.width / Screen.width;
+                const h = paneLoader.height / Screen.height;
+                if (Math.abs(w - root.cfg.widthRatio) > 0.002) {
+                    root.cfg.widthRatio = w;
+                }
+                if (Math.abs(h - root.cfg.heightRatio) > 0.002) {
+                    root.cfg.heightRatio = h;
+                }
+            }
+        }
+
+        function holdOffSaving() {
+            settling = true;
+            saveSizeTimer.stop();
+            settleTimer.restart();
+        }
+
+        onWidthChanged: saveSizeTimer.restart()
+        onHeightChanged: saveSizeTimer.restart()
+        Screen.onWidthChanged: holdOffSaving()
+        Screen.onHeightChanged: holdOffSaving()
 
         function focusTerminal() {
             if (item && item.focusTerminal) {
@@ -96,6 +141,7 @@ PlasmoidItem {
         }
 
         Component.onCompleted: {
+            settleTimer.start();
             if (paneError.length > 0 && !engineMissing) {
                 console.warn(paneError);
             }

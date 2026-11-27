@@ -8,6 +8,7 @@
 #include <QObject>
 #include <QQmlEngine>
 #include <QStringList>
+#include <QVariantList>
 #include <QVariantMap>
 
 class TerminalInfo : public QObject
@@ -67,11 +68,23 @@ public:
     Q_INVOKABLE QString defaultShell() const;
 
     /**
-     * The user's default Konsole profile, so the widget can look like the
-     * terminal they already use. Keys: name, fontFamily, fontSize,
-     * fontStyle, fontWeight, fontItalic, colorScheme, lineSpacing. Missing
-     * entries are simply absent.
+     * Konsole profiles found in ~/.local/share/konsole and the system data
+     * directories, sorted by name, as a list of {"id", "name", "icon"}. The
+     * id is the file name and is what profile() takes.
      */
+    Q_INVOKABLE QVariantList profiles() const;
+    /** The id of the profile Konsole starts with, or an empty string if none exists. */
+    Q_INVOKABLE QString defaultProfileId() const;
+    /**
+     * What the profile @p id says, with its Parent chain applied. Keys:
+     * name, icon, command, directory, environment (list of "NAME=value"),
+     * fontFamily, fontSize, fontStyle, fontWeight, fontItalic, colorScheme,
+     * lineSpacing, boldIntense, antialias, cursorShape (the widget's
+     * numbering), scrollbackLines (-1 = unlimited), wordCharacters. Anything
+     * the profile does not set is absent. Empty map for an unknown id.
+     */
+    Q_INVOKABLE QVariantMap profile(const QString &id) const;
+    /** profile(defaultProfileId()). */
     Q_INVOKABLE QVariantMap konsoleProfile() const;
     /** The user's home directory. */
     Q_INVOKABLE QString homeDirectory() const;

@@ -19,6 +19,7 @@ qt_add_qml_module(plasmaterminalcoreplugin
         terminalsessionex.cpp
         terminalinfo.h
         terminalinfo.cpp
+        terminalprofiles.cpp
         foreigntypes.h
 )
 

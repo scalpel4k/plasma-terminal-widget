@@ -23,7 +23,6 @@ KCM.SimpleKCM {
     property bool cfg_fullCursorHeight
     property bool cfg_boldIntense
     property bool cfg_antialiasText
-    property bool cfg_showHeader
     property bool cfg_showScrollBar
     property bool cfg_scrollBarAutoHide
 
@@ -318,12 +317,6 @@ KCM.SimpleKCM {
 
             QQC2.CheckBox {
                 Kirigami.FormData.label: i18n("Widget:")
-                text: i18n("Show title and toolbar")
-                checked: page.cfg_showHeader
-                onToggled: page.cfg_showHeader = checked
-            }
-
-            QQC2.CheckBox {
                 text: i18n("Show scrollbar")
                 checked: page.cfg_showScrollBar
                 onToggled: page.cfg_showScrollBar = checked

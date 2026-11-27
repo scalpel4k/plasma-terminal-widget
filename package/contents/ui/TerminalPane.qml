@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// The full representation: an optional header strip, the terminal itself and
-// a scrollbar for the scrollback buffer.
+// The full representation: a strip of tabs above a stack of terminals. Each
+// tab is started from a Konsole profile; see TerminalTab.qml.
 //
-// This file must not import a file of this package that an earlier release
-// lacked, so it tests the engine for newer features instead of using
-// version.js. When Get New Widgets updates the package while Plasma runs, a
-// terminal opened afterwards reads this file fresh from disk, but Plasma's QML
-// engine still has the old folder listing cached and cannot find new files.
+// Plasma's QML engine caches a widget folder's file listing, so after the
+// package is updated a restart of Plasma is needed to see files the update
+// added.
 
 import QtQuick
+import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 
 import org.kde.plasma.plasmoid
@@ -21,192 +20,101 @@ import org.kde.kirigami as Kirigami
 
 import io.github.cir0cuit.plasmaterminal.core as PT
 
+import "text.js" as Str
+
 Item {
     id: pane
 
     readonly property var cfg: Plasmoid.configuration
 
-    // Empty font / colour scheme settings mean "look like the terminal the
-    // user already has", i.e. their default Konsole profile.
-    readonly property var konsoleProfile: PT.TerminalInfo.konsoleProfile()
-    readonly property var availableSchemes: PT.TerminalInfo.colorSchemes()
+    property int tabIndex: 0
 
-    readonly property string fontFamily: {
-        if (cfg.fontFamily.length > 0 && familyInstalled(cfg.fontFamily)) {
-            return cfg.fontFamily;
-        }
-        if (konsoleProfile.fontFamily !== undefined && familyInstalled(konsoleProfile.fontFamily)) {
-            return konsoleProfile.fontFamily;
-        }
-        return "Monospace";
+    // The tab on screen, or null while tabs are being created or removed.
+    readonly property var currentTab: {
+        repeater.count;
+        return repeater.itemAt(tabIndex);
     }
-
-    // Engines before 1.1.0 lack the font style lookups, so the terminal keeps
-    // the regular face until the engine is rebuilt.
-    readonly property bool engineHasFontStyles: typeof PT.TerminalInfo.fontStyleInfo === "function"
-
-    // The style is handed to the terminal as a weight and a slant, not by
-    // name, so bold text can still pick the family's real Bold face. An empty
-    // style means the regular face - or, while the family itself follows the
-    // Konsole profile, whatever style that profile uses.
-    readonly property var fontStyleInfo: {
-        if (!engineHasFontStyles) {
-            return {};
-        }
-        // A widget created before an update keeps the old settings schema,
-        // without fontStyle, until Plasma restarts.
-        const style = cfg.fontStyle || "";
-        if (style.length > 0) {
-            return PT.TerminalInfo.fontStyleInfo(fontFamily, style);
-        }
-        if (cfg.fontFamily.length === 0 && konsoleProfile.fontWeight !== undefined && konsoleProfile.fontFamily === fontFamily) {
-            return {
-                weight: konsoleProfile.fontWeight,
-                italic: konsoleProfile.fontItalic === true
-            };
-        }
-        return {};
-    }
-    readonly property int fontWeight: fontStyleInfo.weight !== undefined ? fontStyleInfo.weight : Font.Normal
-    readonly property bool fontItalic: fontStyleInfo.italic === true
-
-    readonly property string colorScheme: {
-        if (cfg.colorScheme.length > 0 && availableSchemes.indexOf(cfg.colorScheme) >= 0) {
-            return cfg.colorScheme;
-        }
-        if (konsoleProfile.colorScheme !== undefined && availableSchemes.indexOf(konsoleProfile.colorScheme) >= 0) {
-            return konsoleProfile.colorScheme;
-        }
-        return "BreezeModified";
-    }
-
-    // Transient zoom, deliberately not written back to the configuration.
-    property int zoomDelta: 0
-    readonly property int baseFontSize: {
-        if (cfg.fontSize > 0) {
-            return cfg.fontSize;
-        }
-        if (konsoleProfile.fontSize !== undefined) {
-            return konsoleProfile.fontSize;
-        }
-        return 10;
-    }
-    readonly property int fontSize: Math.max(4, Math.min(96, baseFontSize + zoomDelta))
-
-    // The live terminal, or null while it is being recreated.
-    readonly property PT.TerminalView terminal: terminalLoader.item ? terminalLoader.item.view : null
-    readonly property PT.TerminalSession session: terminalLoader.item ? terminalLoader.item.session : null
-
-    property string titleText: i18n("Terminal")
-    property bool sessionEnded: false
-    // start() is synchronous: a shell that cannot be started never emits
-    // started() or finished(), so the result is checked right after it.
-    property bool startFailed: false
-    property string startError
-    // Set once the user asks for a shell, so a recreated terminal starts even
-    // with "Start on load" off.
-    property bool startRequested: false
-
-    // The size hints live on the Loader in main.qml: that is the item the
-    // containment lays out, and this one only fills it.
+    readonly property var terminal: currentTab ? currentTab.view : null
+    readonly property var session: currentTab ? currentTab.session : null
 
     // ------------------------------------------------------------------
-    // helpers
+    // tabs
 
-    // Engines before 1.1.0 know a font installed from two foundries only as
-    // "Name [Foundry]", so the bare name is also looked up in Qt's own list.
-    function familyInstalled(family) {
-        return PT.TerminalInfo.hasFamily(family) || Qt.fontFamilies().some(f => f === family || f.startsWith(family + " ["));
+    ListModel {
+        id: tabModel
     }
 
-    // Shell-style words: quotes may appear anywhere in a word, a backslash
-    // escapes outside single quotes, and an unmatched quote is kept as is.
-    function parseArguments(text) {
-        const out = [];
-        const re = /(?:'[^']*'|"(?:\\.|[^"\\])*"|\\.|\S)+/g;
-        const part = /'([^']*)'|"((?:\\.|[^"\\])*)"|\\(.)/g;
-        let m;
-        while ((m = re.exec(text)) !== null) {
-            out.push(m[0].replace(part, (s, sq, dq, esc) => sq !== undefined ? sq : dq !== undefined ? dq.replace(/\\([\\"$`])/g, "$1") : esc));
-        }
-        return out;
+    function addTab(profileId, startNow) {
+        tabModel.append({
+            profileId: profileId,
+            startNow: startNow,
+            title: i18n("Terminal"),
+            iconName: "utilities-terminal"
+        });
+        tabIndex = tabModel.count - 1;
+        Qt.callLater(focusTerminal);
     }
 
-    function expandPath(path) {
-        const home = PT.TerminalInfo.homeDirectory();
-        if (path.length === 0) {
-            return home;
-        }
-        if (path === "~") {
-            return home;
-        }
-        if (path.startsWith("~/")) {
-            return home + path.substring(1);
-        }
-        if (path.startsWith("$HOME")) {
-            return home + path.substring(5);
-        }
-        return path;
+    function addDefaultTab() {
+        addTab(PT.TerminalInfo.defaultProfileId(), true);
     }
 
-    function parseEnvironment(text) {
-        const out = [];
-        const lines = text.split("\n");
-        for (let i = 0; i < lines.length; i++) {
-            const line = lines[i].trim();
-            if (line.length > 0 && line.indexOf("=") > 0 && !line.startsWith("#")) {
-                out.push(line);
-            }
+    function closeTab(index) {
+        tabModel.remove(index);
+        if (tabModel.count === 0) {
+            addDefaultTab();
+        } else if (index < tabIndex || tabIndex >= tabModel.count) {
+            tabIndex = Math.max(0, Math.min(tabIndex - 1, tabModel.count - 1));
         }
-        return out;
+        Qt.callLater(focusTerminal);
     }
 
-    function shellQuote(text) {
-        return "'" + text.replace(/'/g, "'\\''") + "'";
+    // A tab that still runs something is not closed without asking.
+    function requestClose(index) {
+        const t = repeater.itemAt(index);
+        if (t && t.session && t.session.running && t.session.hasActiveProcess) {
+            closeConfirm.index = index;
+            closeConfirm.processName = t.session.foregroundProcess();
+            closeConfirm.open();
+        } else {
+            closeTab(index);
+        }
     }
 
-    function restartSession() {
-        pane.startRequested = true;
-        pane.sessionEnded = false;
-        pane.startFailed = false;
-        terminalLoader.active = false;
-        terminalLoader.active = true;
+    // What a finished process leads to is decided here, because it depends on
+    // the other tabs: a tab among others closes, the last one is kept (and
+    // started again if the widget is set to do that).
+    function tabEnded(index, lived) {
+        if (cfg.exitAction === 2) {
+            return;
+        }
+        // A program that exits at once would respawn forever, and one that
+        // fails should leave its output on screen: both get the restart
+        // button instead.
+        if (lived <= 3000) {
+            return;
+        }
+        if (tabModel.count > 1) {
+            closeTab(index);
+        } else if (cfg.exitAction === 0) {
+            repeater.itemAt(index).restartSession();
+        }
     }
+
+    Component.onCompleted: addTab(PT.TerminalInfo.defaultProfileId(), cfg.autoStart)
 
     function focusTerminal() {
-        if (pane.terminal) {
-            pane.terminal.forceActiveFocus();
+        if (currentTab) {
+            currentTab.focusTerminal();
         }
     }
 
     function openInKonsole() {
-        let dir = pane.session ? pane.session.workingDirectory() : "";
+        let dir = session ? session.workingDirectory() : "";
         if (!dir || dir.length === 0) {
-            dir = expandPath(cfg.workingDirectory);
+            dir = Str.expandPath(cfg.workingDirectory, PT.TerminalInfo.homeDirectory());
         }
-        executable.exec("konsole --workdir " + shellQuote(dir));
-    }
-
-    function updateTitle() {
-        if (!pane.session) {
-            return;
-        }
-        const process = pane.session.foregroundProcess();
-        const dir = pane.session.workingDirectory();
-        const home = PT.TerminalInfo.homeDirectory();
-        let shortDir = dir;
-        if (dir === home) {
-            shortDir = "~";
-        } else if (dir.startsWith(home + "/")) {
-            shortDir = "~" + dir.substring(home.length);
-        }
-        if (process.length > 0 && shortDir.length > 0) {
-            pane.titleText = process + " — " + shortDir;
-        } else if (shortDir.length > 0) {
-            pane.titleText = shortDir;
-        } else {
-            pane.titleText = i18n("Terminal");
-        }
+        executable.exec("konsole --workdir " + Str.shellQuote(dir));
     }
 
     P5Support.DataSource {
@@ -221,34 +129,15 @@ Item {
         }
     }
 
-    Timer {
-        id: titleTimer
-        interval: 2000
-        repeat: true
-        running: cfg.showHeader && pane.session !== null && pane.session.running
-        triggeredOnStart: true
-        onTriggered: pane.updateTitle()
-    }
-
-    // A session that ends must not tear its own item down from inside its
-    // finished() handler, so the restart is deferred by one event loop pass.
-    Timer {
-        id: restartTimer
-        interval: 60
-        repeat: false
-        onTriggered: pane.restartSession()
-    }
-
     // "Terminal bell: Notification". Plasma's own event, so the widget needs
     // no notification config of its own; one object per bell, gone once it
-    // closes.
-    // The Notification type is looked up on the first bell rather than
-    // imported: some distributions ship its QML module separately, and a
+    // closes. The Notification type is looked up on the first bell rather
+    // than imported: some distributions ship its QML module separately, and a
     // missing import would stop the whole terminal from loading.
     property var bellNotification: null
     property bool bellNotificationMissing: false
 
-    function notifyBell() {
+    function notifyBell(title) {
         if (bellNotification === null && !bellNotificationMissing) {
             try {
                 bellNotification = Qt.createQmlObject("import QtQml\nimport org.kde.notification\nQtObject {\n    property Component notification: Component {\n        Notification {\n            onClosed: destroy()\n        }\n    }\n}\n", pane, "TerminalPane.qml/bellNotification").notification;
@@ -263,35 +152,10 @@ Item {
                 componentName: "plasma_workspace",
                 eventId: "notification",
                 iconName: "utilities-terminal",
-                title: Qt.binding(() => pane.titleText),
+                title: title,
                 text: i18n("The terminal rang its bell")
             }).sendEvent();
         }
-    }
-
-    // Auto-hide state for the scrollbar: it appears while the pointer is over
-    // the widget and for a moment after the view scrolls, so it is visible
-    // exactly when it is useful.
-    property bool scrollBarActive: false
-
-    Timer {
-        id: scrollBarFade
-        interval: 1500
-        repeat: false
-        onTriggered: pane.scrollBarActive = false
-    }
-
-    function flashScrollBar() {
-        pane.scrollBarActive = true;
-        scrollBarFade.restart();
-    }
-
-    MouseArea {
-        id: paneHover
-        anchors.fill: parent
-        acceptedButtons: Qt.NoButton
-        hoverEnabled: true
-        z: -1
     }
 
     // ------------------------------------------------------------------
@@ -301,322 +165,101 @@ Item {
         anchors.fill: parent
         spacing: 0
 
-        Loader {
+        PlasmaExtras.PlasmoidHeading {
             Layout.fillWidth: true
-            active: cfg.showHeader
-            visible: active
-            sourceComponent: headerComponent
+
+            contentItem: TabStrip {
+                tabs: tabModel
+                current: pane.tabIndex
+                onSelected: index => {
+                    pane.tabIndex = index;
+                    pane.focusTerminal();
+                }
+                onCloseRequested: index => pane.requestClose(index)
+                onNewTabRequested: anchor => {
+                    profileMenu.parent = anchor;
+                    profileMenu.popup(0, anchor.height);
+                }
+            }
         }
 
-        Item {
-            id: terminalHost
+        StackLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            currentIndex: pane.tabIndex
 
-            // The scrollbar lives in a reserved gutter rather than on top of
-            // the text, so the last column is never covered.
+            Repeater {
+                id: repeater
+                model: tabModel
+
+                delegate: TerminalTab {
+                    id: tabItem
+
+                    required property int index
+                    required property string profileId
+                    required property bool startNow
+
+                    onTitleChanged: tabModel.setProperty(index, "title", title)
+                    onIconNameChanged: tabModel.setProperty(index, "iconName", iconName)
+                    Component.onCompleted: {
+                        tabModel.setProperty(index, "title", title);
+                        tabModel.setProperty(index, "iconName", iconName);
+                    }
+
+                    onBell: pane.notifyBell(title)
+                    onEnded: lived => pane.tabEnded(index, lived)
+                    onContextMenuRequested: (x, y) => {
+                        const p = pane.mapFromItem(null, x, y);
+                        contextMenu.x = p.x;
+                        contextMenu.y = p.y;
+                        contextMenu.open();
+                    }
+                }
+            }
+        }
+    }
+
+    ProfileMenu {
+        id: profileMenu
+        onChosen: profileId => pane.addTab(profileId, true)
+        onClosed: pane.focusTerminal()
+    }
+
+    QQC2.Popup {
+        id: closeConfirm
+
+        property int index: -1
+        property string processName
+
+        parent: QQC2.Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        padding: Kirigami.Units.largeSpacing
+        onClosed: pane.focusTerminal()
+
+        ColumnLayout {
+            spacing: Kirigami.Units.largeSpacing
+
+            PlasmaComponents.Label {
+                text: closeConfirm.processName.length > 0 ? i18n("“%1” is still running in this tab. Close it anyway?", closeConfirm.processName) : i18n("A process is still running in this tab. Close it anyway?")
+                wrapMode: Text.Wrap
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 20
+            }
+
             RowLayout {
-                anchors.fill: parent
-                spacing: 0
+                Layout.alignment: Qt.AlignRight
 
-                Loader {
-                    id: terminalLoader
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    sourceComponent: terminalComponent
+                PlasmaComponents.Button {
+                    text: i18n("Keep open")
+                    onClicked: closeConfirm.close()
                 }
-
-                Item {
-                    id: scrollGutter
-                    Layout.fillHeight: true
-                    Layout.preferredWidth: cfg.showScrollBar ? verticalScrollBar.implicitWidth : 0
-                    visible: cfg.showScrollBar
-                }
-            }
-
-            PlasmaComponents.ScrollBar {
-                id: verticalScrollBar
-
-                property bool syncing: false
-
-                // Computed on demand rather than bound: this is read from the
-                // same signal handler that updates it, and binding evaluation
-                // order against that handler is not guaranteed.
-                function totalLines() {
-                    return pane.terminal ? pane.terminal.lines + pane.terminal.scrollbarMaximum : 0;
-                }
-
-                parent: scrollGutter
-                anchors {
-                    right: parent.right
-                    top: parent.top
-                    bottom: parent.bottom
-                }
-                orientation: Qt.Vertical
-                interactive: true
-                visible: cfg.showScrollBar && pane.terminal !== null && pane.terminal.scrollbarMaximum > 0
-                opacity: !cfg.scrollBarAutoHide || paneHover.containsMouse || pane.scrollBarActive || pressed || hovered ? 1 : 0
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Kirigami.Units.shortDuration
-                    }
-                }
-
-                function syncFromTerminal() {
-                    const total = totalLines();
-                    if (!pane.terminal || total <= 0) {
-                        return;
-                    }
-                    if (cfg.scrollBarAutoHide && Math.abs(position * total - pane.terminal.scrollbarCurrentValue) > 0.5) {
-                        pane.flashScrollBar();
-                    }
-                    syncing = true;
-                    size = Math.min(1, pane.terminal.lines / total);
-                    position = Math.max(0, Math.min(1 - size, pane.terminal.scrollbarCurrentValue / total));
-                    syncing = false;
-                }
-
-                onPositionChanged: {
-                    const total = totalLines();
-                    if (syncing || !pane.terminal || total <= 0) {
-                        return;
-                    }
-                    const line = Math.round(position * total);
-                    if (line !== pane.terminal.scrollbarCurrentValue) {
-                        pane.terminal.scrollToLine(line);
-                    }
-                }
-            }
-
-            Connections {
-                target: pane.terminal
-                function onScrollbarParamsChanged() {
-                    verticalScrollBar.syncFromTerminal();
-                }
-                function onChangedContentSizeSignal(height, width) {
-                    verticalScrollBar.syncFromTerminal();
-                }
-            }
-
-            // The message has the Plasma theme's text colour, so it needs that theme's background.
-            Rectangle {
-                anchors.fill: placeholder
-                anchors.margins: -Kirigami.Units.largeSpacing
-                // cornerRadius is new in KDE Frameworks 6.2.
-                radius: Kirigami.Units.cornerRadius !== undefined ? Kirigami.Units.cornerRadius : Kirigami.Units.smallSpacing
-                color: Kirigami.Theme.backgroundColor
-                visible: placeholder.visible
-            }
-
-            // Shown when the shell exited and the widget is configured to wait
-            // for the user, and before this terminal's shell has been started.
-            Loader {
-                id: placeholder
-                anchors.centerIn: parent
-                width: Math.min(parent.width - Kirigami.Units.gridUnit * 2, Kirigami.Units.gridUnit * 20)
-                active: pane.sessionEnded || pane.startFailed || (pane.session !== null && pane.session.startedAt === 0)
-                visible: active
-                sourceComponent: PlasmaExtras.PlaceholderMessage {
-                    iconName: "utilities-terminal"
-                    text: {
-                        if (pane.startFailed) {
-                            return pane.startError;
-                        }
-                        return pane.sessionEnded ? i18n("The shell exited") : i18n("Terminal is not running");
-                    }
-                    helpfulAction: Kirigami.Action {
-                        icon.name: "system-run"
-                        text: pane.sessionEnded ? i18n("Start a new session") : i18n("Start")
-                        onTriggered: pane.restartSession()
-                    }
-                }
-            }
-        }
-    }
-
-    // ------------------------------------------------------------------
-    // header
-
-    Component {
-        id: headerComponent
-
-        PlasmaExtras.PlasmoidHeading {
-            contentItem: RowLayout {
-                spacing: Kirigami.Units.smallSpacing
-
-                PlasmaComponents.Label {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Kirigami.Units.smallSpacing
-                    text: pane.titleText
-                    elide: Text.ElideMiddle
-                    maximumLineCount: 1
-                    textFormat: Text.PlainText
-                }
-
-                PlasmaComponents.ToolButton {
-                    icon.name: "edit-copy"
-                    display: PlasmaComponents.AbstractButton.IconOnly
-                    text: i18n("Copy")
-                    enabled: pane.terminal !== null && pane.terminal.hasSelection
+                PlasmaComponents.Button {
+                    text: i18n("Close tab")
+                    icon.name: "tab-close"
                     onClicked: {
-                        pane.terminal.copy();
-                        pane.focusTerminal();
+                        pane.closeTab(closeConfirm.index);
+                        closeConfirm.close();
                     }
-                    PlasmaComponents.ToolTip.text: text
-                    PlasmaComponents.ToolTip.visible: hovered
-                    PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
-                }
-
-                PlasmaComponents.ToolButton {
-                    icon.name: "edit-paste"
-                    display: PlasmaComponents.AbstractButton.IconOnly
-                    text: i18n("Paste")
-                    enabled: pane.terminal !== null && !cfg.readOnly
-                    onClicked: {
-                        pane.terminal.paste();
-                        pane.focusTerminal();
-                    }
-                    PlasmaComponents.ToolTip.text: text
-                    PlasmaComponents.ToolTip.visible: hovered
-                    PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
-                }
-
-                PlasmaComponents.ToolButton {
-                    icon.name: "edit-clear-history"
-                    display: PlasmaComponents.AbstractButton.IconOnly
-                    text: i18n("Clear and reset")
-                    enabled: pane.session !== null
-                    onClicked: {
-                        pane.session.clearAll();
-                        pane.focusTerminal();
-                    }
-                    PlasmaComponents.ToolTip.text: text
-                    PlasmaComponents.ToolTip.visible: hovered
-                    PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
-                }
-
-                PlasmaComponents.ToolButton {
-                    icon.name: "view-refresh"
-                    display: PlasmaComponents.AbstractButton.IconOnly
-                    text: i18n("Restart session")
-                    onClicked: pane.restartSession()
-                    PlasmaComponents.ToolTip.text: text
-                    PlasmaComponents.ToolTip.visible: hovered
-                    PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
-                }
-
-                PlasmaComponents.ToolButton {
-                    icon.name: "window"
-                    display: PlasmaComponents.AbstractButton.IconOnly
-                    text: i18n("Open in Konsole")
-                    onClicked: pane.openInKonsole()
-                    PlasmaComponents.ToolTip.text: text
-                    PlasmaComponents.ToolTip.visible: hovered
-                    PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
-                }
-            }
-        }
-    }
-
-    // ------------------------------------------------------------------
-    // terminal
-
-    Component {
-        id: terminalComponent
-
-        Item {
-            id: terminalItem
-
-            property alias view: view
-            property alias session: shellSession
-
-            PT.TerminalView {
-                id: view
-                anchors.fill: parent
-                focus: true
-
-                font.family: pane.fontFamily
-                font.pointSize: pane.fontSize
-                font.weight: pane.fontWeight
-                font.italic: pane.fontItalic
-                lineSpacing: cfg.lineSpacing
-                colorScheme: pane.colorScheme
-                backgroundOpacity: cfg.terminalOpacity
-                padding: cfg.padding
-                cursorShape: cfg.cursorShape
-                blinkingCursor: cfg.blinkingCursor
-                fullCursorHeight: cfg.fullCursorHeight
-                enableBold: cfg.boldIntense
-                antialiasText: cfg.antialiasText
-                bellMode: cfg.bellMode
-                wordCharacters: cfg.wordCharacters
-                middleClickPaste: cfg.middleClickPaste
-                copyOnSelect: cfg.copyOnSelect
-                builtInShortcuts: cfg.builtInShortcuts
-                wheelZoom: cfg.wheelZoom
-                focusOnClick: cfg.focusOnClick
-                readOnly: cfg.readOnly
-
-                session: PT.TerminalSession {
-                    id: shellSession
-
-                    shellProgram: cfg.shellProgram.length > 0 ? cfg.shellProgram : PT.TerminalInfo.defaultShell()
-                    shellProgramArgs: pane.parseArguments(cfg.shellArgs)
-                    initialWorkingDirectory: pane.expandPath(cfg.workingDirectory)
-                    environment: pane.parseEnvironment(cfg.environmentVars)
-                    scrollbackLines: cfg.unlimitedScrollback ? -1 : cfg.scrollbackLines
-                    flowControl: cfg.flowControl
-
-                    property double startedAt: 0
-                    onStarted: startedAt = Date.now()
-                    onFinished: {
-                        // A program that exits at once would respawn forever;
-                        // offer the restart button for it instead.
-                        if (cfg.exitAction === 0 && Date.now() - startedAt > 3000) {
-                            restartTimer.restart();
-                        } else if (cfg.exitAction !== 2) {
-                            pane.sessionEnded = true;
-                        }
-                    }
-                }
-
-                onNotifyBell: pane.notifyBell()
-
-                onZoomRequested: delta => pane.zoomDelta += delta
-                onZoomResetRequested: pane.zoomDelta = 0
-                onTextDropped: text => {
-                    shellSession.sendText(text);
-                    view.forceActiveFocus();
-                }
-                onContextMenuRequested: position => {
-                    const mapped = view.mapToItem(pane, position.x, position.y);
-                    contextMenu.x = mapped.x;
-                    contextMenu.y = mapped.y;
-                    contextMenu.open();
-                }
-
-                Component.onCompleted: {
-                    if (cfg.autoStart || pane.startRequested) {
-                        shellSession.start();
-                        pane.startFailed = !shellSession.running;
-                        // The settings are bound live; the message must name the ones that failed.
-                        if (pane.startFailed) {
-                            pane.startError = i18n("Could not start %1 in %2", shellSession.shellProgram, shellSession.initialWorkingDirectory);
-                        }
-                        if (!pane.startFailed && cfg.startupCommand.length > 0) {
-                            startupTimer.start();
-                        }
-                    }
-                    view.forceActiveFocus();
-                    verticalScrollBar.syncFromTerminal();
-                }
-
-                Timer {
-                    id: startupTimer
-                    interval: 250
-                    repeat: false
-                    onTriggered: shellSession.sendText(cfg.startupCommand + "\n")
                 }
             }
         }
@@ -654,9 +297,9 @@ Item {
         }
 
         PlasmaComponents.MenuItem {
-            text: i18n("Restart Session")
+            text: i18n("Restart Tab")
             icon.name: "view-refresh"
-            onTriggered: pane.restartSession()
+            onTriggered: pane.currentTab.restartSession()
         }
 
         PlasmaComponents.MenuItem {
@@ -687,6 +330,16 @@ Item {
 
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
+            text: i18n("New Tab")
+            icon.name: "tab-new"
+            onTriggered: pane.addDefaultTab()
+        },
+        PlasmaCore.Action {
+            text: i18n("Close Tab")
+            icon.name: "tab-close"
+            onTriggered: pane.requestClose(pane.tabIndex)
+        },
+        PlasmaCore.Action {
             text: i18n("Copy")
             icon.name: "edit-copy"
             enabled: pane.terminal !== null && pane.terminal.hasSelection
@@ -703,11 +356,6 @@ Item {
             icon.name: "edit-clear-history"
             enabled: pane.session !== null
             onTriggered: pane.session.clearAll()
-        },
-        PlasmaCore.Action {
-            text: i18n("Restart Session")
-            icon.name: "view-refresh"
-            onTriggered: pane.restartSession()
         },
         PlasmaCore.Action {
             text: i18n("Open in Konsole")
