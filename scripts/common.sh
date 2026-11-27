@@ -48,6 +48,13 @@ package_listed() {
     kpackagetool6 --type Plasma/Applet --list 2>/dev/null | grep -xF "$APPLET_ID" >/dev/null
 }
 
+# The second widget, which lists and starts Konsole profiles.
+PROFILES_APPLET_ID="io.github.cir0cuit.plasmaterminal.profiles"
+
+profiles_package_listed() {
+    kpackagetool6 --type Plasma/Applet --list 2>/dev/null | grep -xF "$PROFILES_APPLET_ID" >/dev/null
+}
+
 # Where Qt itself says its QML modules live, which is where plasmashell looks.
 qt_qml_dirs() {
     local d tool

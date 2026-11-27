@@ -12,6 +12,13 @@ qt_add_qml_module(plasmaterminalcoreplugin
     PLUGIN_TARGET plasmaterminalcoreplugin
     OUTPUT_DIRECTORY ${PT_QML_OUTPUT_DIR}
     NO_PLUGIN_OPTIONAL
+    # The shared QML uses Kirigami, which is only there at run time: it is
+    # not compiled or linted here.
+    NO_CACHEGEN
+    NO_LINT
+    QML_FILES
+        qml/ProfileEditor.qml
+        qml/ProfileManager.qml
     SOURCES
         terminalview.h
         terminalview.cpp
@@ -20,6 +27,9 @@ qt_add_qml_module(plasmaterminalcoreplugin
         terminalinfo.h
         terminalinfo.cpp
         terminalprofiles.cpp
+        terminalprofilewrite.cpp
+        profilepaths.h
+        profilepaths.cpp
         foreigntypes.h
 )
 

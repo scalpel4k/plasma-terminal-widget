@@ -598,6 +598,20 @@ public Q_SLOTS:
     /** See setUsesMouse() */
     bool usesMouse() const;
 
+    /**
+     * Whether the program uses the alternate screen (vim, less). There the
+     * wheel always sends arrow keys, because that screen has no scrollback.
+     */
+    void setAlternateScreen(bool alternate);
+
+    /**
+     * What the wheel does on the primary screen when the program does not use
+     * the mouse. 0: it scrolls the scrollback, and Shift+wheel sends arrow
+     * keys (which recall the shell's history). 1: it sends arrow keys, and
+     * Shift+wheel scrolls the scrollback.
+     */
+    void setWheelMode(int mode);
+
     void setBracketedPasteMode(bool bracketedPasteMode);
     bool bracketedPasteMode() const;
 
@@ -891,6 +905,8 @@ private:
     bool _terminalSizeStartup;
     bool _bidiEnabled;
     bool _mouseMarks;
+    bool _alternateScreen = false;
+    int _wheelMode = 1;
     bool _bracketedPasteMode;
     bool _disabledBracketedPasteMode;
 

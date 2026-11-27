@@ -122,13 +122,17 @@ Item {
             return;
         }
         const id = nextCellId++;
+        const profile = cellModel.get(row).profileId;
+        const dir = focusedItem ? focusedItem.workingDir : "";
+        // The layout first: a terminal that starts without a size starts its
+        // process with a zero-width screen.
+        tree = Tree.split(tree, focusedCell, direction, id);
         cellModel.append({
             cellId: id,
-            profileId: cellModel.get(row).profileId,
+            profileId: profile,
             startNow: true,
-            dir: focusedItem ? focusedItem.workingDir : ""
+            dir: dir
         });
-        tree = Tree.split(tree, focusedCell, direction, id);
         focusedCell = id;
         Qt.callLater(focusTerminal);
     }

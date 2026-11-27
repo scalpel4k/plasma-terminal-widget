@@ -344,6 +344,9 @@ Q_SIGNALS:
      */
     void programUsesMouseChanged(bool usesMouse);
 
+    /** The program switched between the primary and the alternate screen (vim, less). */
+    void alternateScreenChanged(bool alternate);
+
     void programBracketedPasteModeChanged(bool bracketedPasteMode);
 
     /**

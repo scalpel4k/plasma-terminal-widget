@@ -2256,10 +2256,17 @@ void TerminalDisplay::wheelEvent(QWheelEvent *ev)
     // or otherwise send simulated up / down key presses to the terminal program
     // for the benefit of programs such as 'less'
     if (_mouseMarks) {
-        bool canScroll = _scrollBar->maximum() > 0;
-        if (canScroll)
-            _scrollBar->event(ev);
-        else {
+        // The alternate screen has no scrollback: programs there get arrow
+        // keys. On the primary screen the wheel mode and Shift decide.
+        const bool shift = ev->modifiers().testFlag(Qt::ShiftModifier);
+        const bool arrowKeys = _alternateScreen || ((_wheelMode == 1) != shift);
+        if (!arrowKeys) {
+            if (_scrollBar->maximum() > 0) {
+                // Shift would make the scroll bar move a page per notch.
+                QWheelEvent plain(ev->position(), ev->globalPosition(), ev->pixelDelta(), ev->angleDelta(), ev->buttons(), Qt::NoModifier, ev->phase(), ev->inverted(), ev->source());
+                _scrollBar->event(&plain);
+            }
+        } else {
             // assume that each Up / Down key event will cause the terminal application
             // to scroll by one line.
             //
@@ -2364,6 +2371,16 @@ QChar TerminalDisplay::charClass(QChar qch) const
 void TerminalDisplay::setWordCharacters(const QString &wc)
 {
     _wordCharacters = wc;
+}
+
+void TerminalDisplay::setAlternateScreen(bool alternate)
+{
+    _alternateScreen = alternate;
+}
+
+void TerminalDisplay::setWheelMode(int mode)
+{
+    _wheelMode = mode;
 }
 
 void TerminalDisplay::setUsesMouse(bool on)

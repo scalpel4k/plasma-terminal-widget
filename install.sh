@@ -57,6 +57,13 @@ else
     fresh=1
 fi
 
+echo "Installing the profile launcher for $(id -un)..."
+if profiles_package_listed; then
+    kpackagetool6 --type Plasma/Applet --upgrade package-profiles
+else
+    kpackagetool6 --type Plasma/Applet --install package-profiles
+fi
+
 # update.sh gives the advice itself, after the changelog, for a first install
 # as well. A blank line here would double the one it prints first.
 if [ -z "${PT_UPDATING:-}" ]; then

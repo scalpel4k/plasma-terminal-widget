@@ -5,6 +5,8 @@
 
 #include "terminalinfo.h"
 
+#include "profilepaths.h"
+
 #include <QDir>
 #include <QFileInfo>
 #include <QFont>
@@ -15,33 +17,6 @@
 
 namespace
 {
-// Where Konsole keeps profiles, the user's own directory first.
-QStringList profileDirs()
-{
-    QStringList dirs;
-    const QStringList bases = QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation);
-    for (const QString &base : bases) {
-        dirs << base + QStringLiteral("/konsole");
-    }
-    return dirs;
-}
-
-QString findProfile(const QString &id)
-{
-    // An id is a bare file name; anything with a path in it is not one.
-    if (id.isEmpty() || id != QFileInfo(id).fileName()) {
-        return {};
-    }
-    const QStringList dirs = profileDirs();
-    for (const QString &dir : dirs) {
-        const QString path = dir + QLatin1Char('/') + id;
-        if (QFileInfo::exists(path)) {
-            return path;
-        }
-    }
-    return {};
-}
-
 // QSettings splits an unquoted value that contains commas into a list.
 QString joined(const QVariant &value)
 {
@@ -111,7 +86,7 @@ QVariantList TerminalInfo::profiles() const
 {
     QVariantList list;
     QStringList seen;
-    const QStringList dirs = profileDirs();
+    const QStringList dirs = ProfilePaths::dirs();
     for (const QString &dir : dirs) {
         const QStringList files = QDir(dir).entryList({QStringLiteral("*.profile")}, QDir::Files);
         for (const QString &file : files) {
@@ -143,13 +118,13 @@ QString TerminalInfo::defaultProfileId() const
     } else if (!id.endsWith(QLatin1String(".profile"))) {
         id += QStringLiteral(".profile");
     }
-    return findProfile(id).isEmpty() ? QString() : id;
+    return ProfilePaths::find(id).isEmpty() ? QString() : id;
 }
 
 QVariantMap TerminalInfo::profile(const QString &id) const
 {
     QVariantMap out;
-    const QString path = findProfile(id);
+    const QString path = ProfilePaths::find(id);
     if (path.isEmpty()) {
         return out;
     }
@@ -162,7 +137,7 @@ QVariantMap TerminalInfo::profile(const QString &id) const
         chain.prepend(current);
         QSettings settings(current, QSettings::IniFormat);
         const QString parent = QFileInfo(settings.value(QStringLiteral("General/Parent")).toString()).fileName();
-        current = parent.endsWith(QLatin1String(".profile")) ? findProfile(parent) : QString();
+        current = parent.endsWith(QLatin1String(".profile")) ? ProfilePaths::find(parent) : QString();
     }
 
     for (const QString &file : std::as_const(chain)) {

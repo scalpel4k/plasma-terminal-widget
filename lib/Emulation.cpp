@@ -121,6 +121,7 @@ void Emulation::setScreen(int n)
         // tell all windows onto this emulation to switch to the newly active screen
         for (const auto &window : std::as_const(_windows))
             window->setScreen(_currentScreen);
+        Q_EMIT alternateScreenChanged(_currentScreen == _alternateScreen.get());
     }
 }
 

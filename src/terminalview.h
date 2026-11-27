@@ -29,6 +29,8 @@ class TerminalView : public Konsole::TerminalDisplay
     Q_PROPERTY(bool builtInShortcuts READ builtInShortcuts WRITE setBuiltInShortcuts NOTIFY builtInShortcutsChanged)
     /** Emit zoomRequested() on Ctrl+wheel instead of scrolling. */
     Q_PROPERTY(bool wheelZoom READ wheelZoom WRITE setWheelZoom NOTIFY wheelZoomChanged)
+    /** 0: the wheel scrolls the scrollback, Shift+wheel sends arrow keys; 1: the other way round. */
+    Q_PROPERTY(int wheelMode READ wheelMode WRITE setWheelMode NOTIFY wheelModeChanged)
     /** Give the view keyboard focus when it is clicked. */
     Q_PROPERTY(bool focusOnClick READ focusOnClick WRITE setFocusOnClick NOTIFY focusOnClickChanged)
     /** Padding between the widget edge and the character grid, in pixels. */
@@ -60,6 +62,9 @@ public:
 
     bool wheelZoom() const;
     void setWheelZoom(bool enabled);
+
+    int wheelMode() const;
+    void setWheelMode(int mode);
 
     bool focusOnClick() const;
     void setFocusOnClick(bool enabled);
@@ -108,6 +113,7 @@ Q_SIGNALS:
     void readOnlyChanged();
     void builtInShortcutsChanged();
     void wheelZoomChanged();
+    void wheelModeChanged();
     void focusOnClickChanged();
     void paddingChanged();
     void cursorShapeChanged();
@@ -142,6 +148,7 @@ private:
     bool m_readOnly = false;
     bool m_builtInShortcuts = true;
     bool m_wheelZoom = true;
+    int m_wheelMode = 1;
     bool m_focusOnClick = true;
     int m_cursorShape = 0;
     int m_bellMode = 3;

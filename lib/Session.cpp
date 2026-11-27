@@ -169,6 +169,8 @@ void Session::setView(TerminalDisplay *widget)
 
         widget->setUsesMouse(_emulation->programUsesMouse());
 
+        connect(_emulation.get(), &Emulation::alternateScreenChanged, widget, &TerminalDisplay::setAlternateScreen);
+
         connect(_emulation.get(), &Emulation::programBracketedPasteModeChanged, widget, &TerminalDisplay::setBracketedPasteMode);
 
         widget->setBracketedPasteMode(_emulation->programBracketedPasteMode());

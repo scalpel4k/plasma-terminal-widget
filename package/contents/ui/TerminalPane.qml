@@ -28,6 +28,7 @@ Item {
     readonly property var cfg: Plasmoid.configuration
 
     property int tabIndex: 0
+    property bool managingProfiles: false
 
     // The tab on screen, or null while tabs are being created or removed.
     readonly property var currentTab: {
@@ -300,9 +301,31 @@ Item {
         }
     }
 
+    // The profile manager over the terminals, until it is closed.
+    Rectangle {
+        anchors.fill: parent
+        visible: pane.managingProfiles
+        color: Kirigami.Theme.backgroundColor
+        z: 10
+
+        // Clicks must not reach the terminals underneath.
+        MouseArea {
+            anchors.fill: parent
+        }
+
+        PT.ProfileManager {
+            anchors.fill: parent
+            onClosed: {
+                pane.managingProfiles = false;
+                pane.focusTerminal();
+            }
+        }
+    }
+
     ProfileMenu {
         id: profileMenu
         onChosen: profileId => pane.addTab(profileId, true)
+        onEditRequested: pane.managingProfiles = true
         onClosed: pane.focusTerminal()
     }
 

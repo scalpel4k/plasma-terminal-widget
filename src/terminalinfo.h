@@ -84,6 +84,16 @@ public:
      * the profile does not set is absent. Empty map for an unknown id.
      */
     Q_INVOKABLE QVariantMap profile(const QString &id) const;
+    /**
+     * Write @p values, with the keys profile() returns, into the user's copy
+     * of profile @p id (made from the system one if need be). Keys that are
+     * absent are left alone. Returns false if any write failed.
+     */
+    Q_INVOKABLE bool saveProfile(const QString &id, const QVariantMap &values) const;
+    /** A new profile called @p name, copied from @p baseId if that exists; its id, or empty on failure. */
+    Q_INVOKABLE QString createProfile(const QString &name, const QString &baseId) const;
+    /** Remove the user's profile file @p id. The default profile is never removed. */
+    Q_INVOKABLE bool deleteProfile(const QString &id) const;
     /** profile(defaultProfileId()). */
     Q_INVOKABLE QVariantMap konsoleProfile() const;
     /** True if @p path is an existing directory. */

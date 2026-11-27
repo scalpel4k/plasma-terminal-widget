@@ -101,6 +101,21 @@ void TerminalView::setWheelZoom(bool enabled)
     Q_EMIT wheelZoomChanged();
 }
 
+int TerminalView::wheelMode() const
+{
+    return m_wheelMode;
+}
+
+void TerminalView::setWheelMode(int mode)
+{
+    if (m_wheelMode == mode) {
+        return;
+    }
+    m_wheelMode = mode;
+    TerminalDisplay::setWheelMode(mode);
+    Q_EMIT wheelModeChanged();
+}
+
 bool TerminalView::focusOnClick() const
 {
     return m_focusOnClick;

@@ -299,6 +299,7 @@ Item {
                 copyOnSelect: cfg.copyOnSelect
                 builtInShortcuts: cfg.builtInShortcuts
                 wheelZoom: cfg.wheelZoom
+                wheelMode: cfg.wheelMode
                 focusOnClick: cfg.focusOnClick
                 readOnly: cfg.readOnly
 
