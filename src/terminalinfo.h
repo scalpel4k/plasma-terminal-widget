@@ -98,6 +98,10 @@ public:
     Q_INVOKABLE QVariantMap konsoleProfile() const;
     /** True if @p path is an existing directory. */
     Q_INVOKABLE bool directoryExists(const QString &path) const;
+    /** Konsole's shortcut for @p action (new-tab, new-window, next-tab, previous-tab), the user's own if set. */
+    Q_INVOKABLE QString konsoleShortcut(const QString &action) const;
+    /** True if the key press (Qt key and modifiers) is Konsole's shortcut for @p action. */
+    Q_INVOKABLE bool shortcutMatches(const QString &action, int key, int modifiers) const;
     /** The user's home directory. */
     Q_INVOKABLE QString homeDirectory() const;
 };

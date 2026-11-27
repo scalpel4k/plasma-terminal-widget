@@ -27,6 +27,7 @@ qt_add_qml_module(plasmaterminalcoreplugin
         terminalinfo.h
         terminalinfo.cpp
         terminalprofiles.cpp
+        terminalshortcuts.cpp
         terminalprofilewrite.cpp
         profilepaths.h
         profilepaths.cpp

@@ -131,7 +131,7 @@ COLORTERM=truecolor</default>
             <default>false</default>
         </entry>
         <entry name="builtInShortcuts" type="Bool">
-            <label>Handle Ctrl+Shift+C/V and Ctrl+Shift+plus/minus/0 in the widget</label>
+            <label>Handle Ctrl+Shift+C/V, Ctrl+Shift+plus/minus/0 and Konsole's tab and window shortcuts in the widget</label>
             <default>true</default>
         </entry>
         <entry name="wheelZoom" type="Bool">

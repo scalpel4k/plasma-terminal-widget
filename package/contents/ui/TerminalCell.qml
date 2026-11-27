@@ -61,6 +61,7 @@ Item {
     signal bell
     signal contextMenuRequested(real x, real y)
     signal newTabRequested
+    signal newWindowRequested
     signal tabStepRequested(int delta)
     // The process ended after running for @p lived milliseconds. What follows
     // (close the tab, start again, keep the screen) is the pane's call.
@@ -339,18 +340,26 @@ Item {
                     }
                 }
 
-                // Ctrl+N opens a tab like this one, Shift+Left/Right walk the tabs.
+                // Konsole's own keys, the user's changes included: new tab
+                // with this terminal's profile, new window, next and
+                // previous tab.
                 Keys.onPressed: event => {
                     if (!cfg.builtInShortcuts) {
                         return;
                     }
-                    if (event.modifiers === Qt.ControlModifier && event.key === Qt.Key_N) {
+                    const info = PT.TerminalInfo;
+                    if (info.shortcutMatches("new-tab", event.key, event.modifiers)) {
                         tab.newTabRequested();
-                        event.accepted = true;
-                    } else if (event.modifiers === Qt.ShiftModifier && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) {
-                        tab.tabStepRequested(event.key === Qt.Key_Left ? -1 : 1);
-                        event.accepted = true;
+                    } else if (info.shortcutMatches("new-window", event.key, event.modifiers)) {
+                        tab.newWindowRequested();
+                    } else if (info.shortcutMatches("next-tab", event.key, event.modifiers)) {
+                        tab.tabStepRequested(1);
+                    } else if (info.shortcutMatches("previous-tab", event.key, event.modifiers)) {
+                        tab.tabStepRequested(-1);
+                    } else {
+                        return;
                     }
+                    event.accepted = true;
                 }
 
                 onNotifyBell: tab.bell()

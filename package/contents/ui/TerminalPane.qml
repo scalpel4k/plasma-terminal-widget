@@ -289,6 +289,7 @@ Item {
                     }
 
                     onNewTabRequested: profileId => pane.addTab(profileId, true)
+                    onNewWindowRequested: pane.openInKonsole()
                     onTabStepRequested: delta => {
                         pane.tabIndex = (pane.tabIndex + delta + tabModel.count) % tabModel.count;
                         pane.focusTerminal();
