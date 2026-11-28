@@ -374,9 +374,11 @@ TerminalDisplay::TerminalDisplay(QQuickItem *parent)
     _scrollBar->setVisible(false);
     connect(_scrollBar, &QAbstractSlider::valueChanged, this, &TerminalDisplay::scrollbarParamsChanged);
 
-    // TODO Forcing rendering to Framebuffer. We need to determine if this is ok
-    // always or if we need to make this customizable.
-    setRenderTarget(QQuickPaintedItem::FramebufferObject);
+    // (patched) Painted into an image by Qt's raster engine, as the widget
+    // Konsole does, rather than into a framebuffer by the OpenGL engine: that
+    // one places glyphs at fractions of a pixel, so text looks softer and a
+    // run of text shifts when it is cut at another column.
+    setRenderTarget(QQuickPaintedItem::Image);
     setFillColor(Qt::transparent);
 
     //  setFocusPolicy( Qt::WheelFocus );
