@@ -43,6 +43,13 @@ Item {
 
     Component.onCompleted: refresh()
 
+    // Read again whenever the page is shown: a profile may have been made in Konsole meanwhile.
+    onVisibleChanged: {
+        if (visible) {
+            refresh();
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Kirigami.Units.smallSpacing
