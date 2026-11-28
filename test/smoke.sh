@@ -18,9 +18,10 @@ if [ -z "$runner" ]; then
 fi
 [ -n "$runner" ] || { echo "error: no qml runner found" >&2; exit 2; }
 
-out=$(QT_QPA_PLATFORM=offscreen QML_IMPORT_PATH="$qmldir" "$runner" "$here/smoke.qml" 2>&1) || {
+# Qt logs to the journal by default, which a container does not have.
+out=$(QT_FORCE_STDERR_LOGGING=1 QT_QPA_PLATFORM=offscreen QML_IMPORT_PATH="$qmldir" "$runner" "$here/smoke.qml" 2>&1) || {
     echo "$out" >&2
     exit 1
 }
 echo "$out"
-grep -q '^.*SMOKE engineVersion=' <<<"$out" || { echo "error: module did not report its version" >&2; exit 1; }
+grep -q 'SMOKE engineVersion=' <<<"$out" || { echo "error: module did not report its version (runner: $runner)" >&2; exit 1; }
