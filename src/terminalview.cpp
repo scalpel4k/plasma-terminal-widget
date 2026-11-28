@@ -23,6 +23,10 @@ TerminalView::TerminalView(QQuickItem *parent)
     // offer a context menu or a middle-click paste.
     setAcceptedMouseButtons(Qt::LeftButton | Qt::RightButton | Qt::MiddleButton);
     setFlag(ItemAcceptsDrops, true);
+    // The text is painted into a texture that is as large as the item on
+    // screen. Linear filtering of that texture, which is the default, blurs
+    // it as soon as it is shifted by a fraction of a pixel.
+    setSmooth(false);
     setCursor(Qt::IBeamCursor);
 
     setBellMode(m_bellMode);
