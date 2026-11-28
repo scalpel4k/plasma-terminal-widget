@@ -9,6 +9,10 @@ import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
 
+// The module's own types: these files sit in a subfolder, which does not
+// see the module's root, where TerminalInfo is.
+import io.github.cir0cuit.plasmaterminal.core
+
 Item {
     id: editor
 
