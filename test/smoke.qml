@@ -9,7 +9,9 @@ import io.github.cir0cuit.plasmaterminal.core as PT
 
 Item {
     Component.onCompleted: {
-        console.log("SMOKE engineVersion=" + PT.TerminalInfo.engineVersion);
-        Qt.quit();
+        const version = PT.TerminalInfo.engineVersion;
+        console.log("SMOKE engineVersion=" + version);
+        // test/smoke.sh reads the exit code, not the log: 42 means loaded.
+        Qt.exit(version && version.length > 0 ? 42 : 3);
     }
 }
