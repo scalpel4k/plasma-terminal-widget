@@ -487,13 +487,9 @@ void Session::refresh()
 
 bool Session::sendSignal(int signal)
 {
-    int result = ::kill(static_cast<pid_t>(_shellProcess->processId()), signal);
-
-    if (result == 0) {
-        _shellProcess->waitForFinished();
-        return true;
-    } else
-        return false;
+    // Does not wait: the GUI thread must not block on a shell that is slow
+    // to die. `finished` is emitted when it is gone.
+    return ::kill(static_cast<pid_t>(_shellProcess->processId()), signal) == 0;
 }
 
 void Session::close()

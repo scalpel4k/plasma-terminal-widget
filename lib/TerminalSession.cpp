@@ -19,6 +19,8 @@
 
 // Own
 #include "TerminalSession.h"
+#include <QTimer>
+#include <csignal>
 
 // Qt
 #include <QTextCodec>
@@ -41,6 +43,22 @@ TerminalSession::~TerminalSession()
     if (m_session) {
         m_session->close();
         m_session->disconnect();
+        if (m_session->isRunning()) {
+            // Destroying a live QProcess blocks until it ends. The session
+            // outlives this object instead and is deleted once the shell is
+            // gone, killed if it ignores the hangup.
+            Session *s = m_session.release();
+            QObject::connect(s, &Session::finished, s, [s] {
+                if (!s->isRunning()) {
+                    s->deleteLater();
+                }
+            });
+            QTimer::singleShot(2000, s, [s] {
+                if (s->isRunning()) {
+                    s->sendSignal(SIGKILL);
+                }
+            });
+        }
     }
 }
 
