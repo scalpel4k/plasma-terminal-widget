@@ -47,6 +47,10 @@ while read -r qmldir; do
     found=1
     echo "  $qmldir/$MODULE_PATH"
     as_root rm -rf "$qmldir/$MODULE_PATH"
+    if [ -d "$qmldir/$SHELL_MODULE_PATH" ]; then
+        echo "  $qmldir/$SHELL_MODULE_PATH"
+        as_root rm -rf "$qmldir/$SHELL_MODULE_PATH"
+    fi
     # No 2>/dev/null: su would ask for its password there, unseen. The
     # parents exist, since core/ did, and non-empty ones are left quietly.
     as_root rmdir --ignore-fail-on-non-empty \

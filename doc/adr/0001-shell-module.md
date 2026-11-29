@@ -1,6 +1,6 @@
 # ADR 0001: Shell module
 
-Status: proposed
+Status: accepted, step 1 in progress
 
 ## Context
 
@@ -13,8 +13,8 @@ QML files. Shared code has to be a compiled QML module on Qt's import path.
 The terminal already works this way.
 
 What is generic today:
-- `TabStrip`, `TabScrollBar`, `SplitTree.js`: data comes in through
-  properties and signals. No terminal types.
+- `TabStrip`, `SplitTree.js`: data comes in through properties and signals.
+  No terminal types.
 - The `PlasmoidItem` frame in `main.qml`: popup, pin, sizing, background,
   compact icon, engine-missing message.
 - Shell, behavior and appearance config pages (partly).
@@ -24,6 +24,8 @@ What is terminal-specific:
   Konsole shortcuts (`konsolerc`). Profiles are Konsole's `.profile` files.
 - `ProfileMenu`, `ProfileHint`, `ProfileEditor`, `ProfileManager`: they speak
   Konsole profiles.
+- `TabScrollBar`: follows the terminal's scrollback and reads the applet's
+  configuration.
 - `TerminalPane`, `TerminalTab`, `TerminalCell`, `TerminalView`,
   `TerminalSession`, `lib/`.
 
@@ -56,8 +58,9 @@ What is terminal-specific:
 
 ## Order
 
-1. Add `shell/` with the module, move `TabStrip`, `TabScrollBar`,
-   `SplitTree.js`, `EngineStatus`, version check. Terminal imports them.
+1. Add `shell/` with the module and move `TabStrip`. The terminal imports
+   it. `SplitTree.js` moves with the tab container (step 3). `EngineStatus`
+   waits until the version check is generic.
 2. Add the profile-source interface. Wrap Konsole profiles in it.
 3. Move the tab and split container and `PopupShell`. `main.qml` shrinks.
 4. Add the notes widget.

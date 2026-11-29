@@ -6,6 +6,7 @@
 
 APPLET_ID="io.github.cir0cuit.plasmaterminal"
 MODULE_PATH="io/github/cir0cuit/plasmaterminal/core"
+SHELL_MODULE_PATH="io/github/cir0cuit/plasmaterminal/shell"
 
 # The widget package and plasmashell belong to the user whose desktop shows
 # the widget. As root they would go to root's home, and the build would leave

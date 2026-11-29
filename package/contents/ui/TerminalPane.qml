@@ -19,6 +19,7 @@ import org.kde.plasma.plasma5support as P5Support
 import org.kde.kirigami as Kirigami
 
 import io.github.cir0cuit.plasmaterminal.core as PT
+import io.github.cir0cuit.plasmaterminal.shell as Shell
 
 import "text.js" as Str
 
@@ -225,7 +226,7 @@ Item {
             contentItem: RowLayout {
                 spacing: Kirigami.Units.smallSpacing
 
-                TabStrip {
+                Shell.TabStrip {
                     Layout.fillWidth: true
                     tabs: tabModel
                     current: pane.tabIndex

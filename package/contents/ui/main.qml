@@ -84,7 +84,7 @@ PlasmoidItem {
         // a missing engine is not the only way the pane can fail to load.
         readonly property Component paneComponent: Qt.createComponent(Qt.resolvedUrl("TerminalPane.qml"), Component.PreferSynchronous, paneLoader)
         readonly property string paneError: paneComponent.status === Component.Error ? paneComponent.errorString() : ""
-        readonly property bool engineMissing: paneError.indexOf("io.github.cir0cuit.plasmaterminal.core") >= 0
+        readonly property bool engineMissing: /io\.github\.cir0cuit\.plasmaterminal\.(core|shell)/.test(paneError)
 
         sourceComponent: paneComponent.status === Component.Ready ? paneComponent : null
 

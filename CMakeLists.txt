@@ -26,6 +26,10 @@ set(PT_QML_URI "io.github.cir0cuit.plasmaterminal.core")
 # Qt looks the module up under a directory tree that mirrors the URI.
 string(REPLACE "." "/" PT_QML_URI_PATH "${PT_QML_URI}")
 
+# The shell module, shared by every widget of this project.
+set(PT_SHELL_URI "io.github.cir0cuit.plasmaterminal.shell")
+string(REPLACE "." "/" PT_SHELL_URI_PATH "${PT_SHELL_URI}")
+
 # The module has to end up on plasmashell's QML import path, which is Qt's
 # own qml directory - ask Qt where that is rather than guessing lib vs lib64.
 if(NOT PT_QMLDIR)
@@ -43,8 +47,10 @@ if(NOT PT_QMLDIR)
 endif()
 
 add_subdirectory(lib)
+add_subdirectory(shell)
 add_subdirectory(src)
 
+message(STATUS "QML module '${PT_SHELL_URI}' installs to ${PT_QMLDIR}/${PT_SHELL_URI_PATH}")
 message(STATUS "QML module '${PT_QML_URI}' installs to ${PT_QMLDIR}/${PT_QML_URI_PATH}")
 
 # Optional developer harness: a QApplication that hosts test/harness.qml.

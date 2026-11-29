@@ -6,6 +6,7 @@
 import QtQuick
 
 import io.github.cir0cuit.plasmaterminal.core as PT
+import io.github.cir0cuit.plasmaterminal.shell as Shell
 
 Item {
     Component.onCompleted: {
