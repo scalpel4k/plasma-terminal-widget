@@ -8,11 +8,11 @@
 
     <group name="General">
         <entry name="notes" type="String">
-            <label>The notes, as JSON: a list of {title, text}</label>
+            <label>The pinned notes, as JSON: a list of {title, text}; they are opened again at the next start</label>
             <default>[]</default>
         </entry>
         <entry name="current" type="Int">
-            <label>The tab that was open last</label>
+            <label>The open note's place among the pinned notes</label>
             <default>0</default>
         </entry>
     </group>

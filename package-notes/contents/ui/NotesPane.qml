@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// The notes: a tab strip, an editor and a Markdown preview. The notes are
-// kept in the widget's configuration and saved a moment after each edit.
+// The notes: a tab strip, an editor and a Markdown preview. Pinned notes are
+// kept in the widget's configuration, with their text, and come back at the
+// next start. They are saved a moment after each edit.
 
 import QtQuick
 import QtQuick.Controls as QQC2
@@ -38,7 +39,7 @@ Item {
                 title: String(note.title),
                 text: String(note.text),
                 iconName: "text-x-generic",
-                pinned: false
+                pinned: true
             });
         }
         if (model.count === 0) {
@@ -48,16 +49,36 @@ Item {
         syncEditor();
     }
 
+    // Only the pinned notes are written down; current is the open note's
+    // place among them.
     function save() {
         const notes = [];
+        let current = 0;
         for (let i = 0; i < model.count; ++i) {
+            const note = model.get(i);
+            if (!note.pinned) {
+                continue;
+            }
+            if (i === tabIndex) {
+                current = notes.length;
+            }
             notes.push({
-                title: model.get(i).title,
-                text: model.get(i).text
+                title: note.title,
+                text: note.text
             });
         }
-        cfg.notes = JSON.stringify(notes);
-        cfg.current = tabIndex;
+        const text = JSON.stringify(notes);
+        if (text !== cfg.notes) {
+            cfg.notes = text;
+        }
+        if (current !== cfg.current) {
+            cfg.current = current;
+        }
+    }
+
+    function togglePinned(index) {
+        model.setProperty(index, "pinned", !model.get(index).pinned);
+        save();
     }
 
     function addNote() {
@@ -74,6 +95,7 @@ Item {
     }
 
     function closeNote(index) {
+        const wasPinned = model.get(index).pinned;
         model.remove(index);
         if (model.count === 0) {
             addNote();
@@ -81,7 +103,9 @@ Item {
             tabIndex = Math.max(0, Math.min(tabIndex - 1, model.count - 1));
         }
         syncEditor();
-        saveTimer.restart();
+        if (wasPinned) {
+            save();
+        }
     }
 
     function askRename(index) {
@@ -98,6 +122,7 @@ Item {
     }
 
     Component.onCompleted: load()
+    Component.onDestruction: save()
     onTabIndexChanged: {
         syncEditor();
         saveTimer.restart();
@@ -196,6 +221,13 @@ Item {
             text: i18n("Rename Note…")
             icon.name: "edit-rename"
             onTriggered: pane.askRename(tabMenu.index)
+        }
+
+        PlasmaComponents.MenuItem {
+            readonly property bool pinned: tabMenu.index >= 0 && tabMenu.index < model.count && model.get(tabMenu.index).pinned
+            text: pinned ? i18n("Unpin Note") : i18n("Pin Note")
+            icon.name: pinned ? "window-unpin" : "pin"
+            onTriggered: pane.togglePinned(tabMenu.index)
         }
 
         PlasmaComponents.MenuItem {

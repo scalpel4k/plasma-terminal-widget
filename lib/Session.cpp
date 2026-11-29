@@ -21,6 +21,7 @@
 
 // Own
 #include "Session.h"
+#include <QUrl>
 
 // Standard
 #include <csignal>
@@ -321,6 +322,15 @@ void Session::setUserTitle(int what, const QString &caption)
         if (_iconText != caption) {
             _iconText = caption;
             modified = true;
+        }
+    }
+
+    if (what == 7) {
+        // OSC 7: the shell reports its folder as a file:// URL. It is the only
+        // source when the process belongs to another user (a root shell).
+        const QUrl url(caption);
+        if (url.isLocalFile()) {
+            _reportedDir = url.toLocalFile();
         }
     }
 
@@ -773,6 +783,9 @@ QString Session::currentDir()
         path = _foregroundProcessInfo->currentDir(&ok);
         if (!ok)
             path.clear();
+    }
+    if (path.isEmpty()) {
+        path = _reportedDir;
     }
     return path;
 }

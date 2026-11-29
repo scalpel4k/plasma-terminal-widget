@@ -87,6 +87,10 @@ void ProcessInfo::setError(Error error)
 
 void ProcessInfo::update()
 {
+    // A folder that can no longer be read (the process became root's, say)
+    // must not stay as the last known value.
+    _fields &= ~Fields(CURRENT_DIR);
+    _currentDir.clear();
     readProcessInfo(_pid, _enableEnvironmentRead);
 }
 

@@ -580,6 +580,7 @@ private:
 
     std::unique_ptr<ProcessInfo> _foregroundProcessInfo;
     int _foregroundPid;
+    QString _reportedDir;
     static int lastSessionId;
     int ptySlaveFd;
 };
