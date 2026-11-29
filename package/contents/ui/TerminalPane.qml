@@ -68,11 +68,15 @@ Item {
     }
 
     function closeTab(index) {
+        const wasPinned = tabModel.get(index).pinned;
         tabModel.remove(index);
         if (tabModel.count === 0) {
             addDefaultTab();
         } else if (index < tabIndex || tabIndex >= tabModel.count) {
             tabIndex = Math.max(0, Math.min(tabIndex - 1, tabModel.count - 1));
+        }
+        if (wasPinned) {
+            Qt.callLater(savePinned);
         }
         Qt.callLater(focusTerminal);
     }
@@ -112,6 +116,7 @@ Item {
 
     function togglePinned(index) {
         tabModel.setProperty(index, "pinned", !tabModel.get(index).pinned);
+        savePinned();
     }
 
     // The pinned tabs come back, with their layout, profiles and folders.
@@ -139,37 +144,36 @@ Item {
         }
     }
 
-    // The pinned tabs are written down every few seconds; a terminal's folder
-    // changes without any signal to wait for. Only a changed state is written.
-    Timer {
-        interval: 3000
-        repeat: true
-        running: true
-        onTriggered: {
-            const tabs = [];
-            let current = 0;
-            for (let i = 0; i < repeater.count; i++) {
-                const t = repeater.itemAt(i);
-                if (!t) {
-                    return;
-                }
-                if (!tabModel.get(i).pinned) {
-                    continue;
-                }
-                if (i === pane.tabIndex) {
-                    current = tabs.length;
-                }
-                tabs.push(t.serialize());
+    // The pinned tabs are written down when the widget goes away, and when a
+    // tab is pinned, unpinned or closed. A terminal's folder changes without
+    // any signal, so it is read here, at the end.
+    function savePinned() {
+        const tabs = [];
+        let current = 0;
+        for (let i = 0; i < repeater.count; i++) {
+            const t = repeater.itemAt(i);
+            if (!t) {
+                // Tabs are being created or removed; what is saved stays.
+                return;
             }
-            const text = tabs.length > 0 ? JSON.stringify({
-                current: current,
-                tabs: tabs
-            }) : "";
-            if (text !== cfg.pinnedTabs) {
-                cfg.pinnedTabs = text;
+            if (!tabModel.get(i).pinned) {
+                continue;
             }
+            if (i === pane.tabIndex) {
+                current = tabs.length;
+            }
+            tabs.push(t.serialize());
+        }
+        const text = tabs.length > 0 ? JSON.stringify({
+            current: current,
+            tabs: tabs
+        }) : "";
+        if (text !== cfg.pinnedTabs) {
+            cfg.pinnedTabs = text;
         }
     }
+
+    Component.onDestruction: savePinned()
 
     function focusTerminal() {
         if (currentTab) {
