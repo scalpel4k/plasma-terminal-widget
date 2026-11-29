@@ -40,6 +40,7 @@ RowLayout {
             required property int index
             required property string title
             required property string iconName
+            required property bool pinned
             readonly property bool isCurrent: index === strip.current
 
             spacing: 0
@@ -68,6 +69,14 @@ RowLayout {
                     acceptedButtons: Qt.LeftButton
                     onDoubleTapped: strip.renameRequested(entry.index)
                 }
+            }
+
+            // A pinned tab is restored at the next start.
+            Kirigami.Icon {
+                visible: entry.pinned
+                source: "pin"
+                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                Layout.preferredHeight: Kirigami.Units.iconSizes.small
             }
 
             PlasmaComponents.ToolButton {

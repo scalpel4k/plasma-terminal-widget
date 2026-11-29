@@ -162,12 +162,8 @@ COLORTERM=truecolor</default>
             <label>0 = wheel scrolls the scrollback and Shift+wheel sends arrow keys, 1 = the other way round</label>
             <default>1</default>
         </entry>
-        <entry name="restoreTabs" type="Bool">
-            <label>Open the tabs that were open last time instead of starting with one new tab</label>
-            <default>false</default>
-        </entry>
-        <entry name="savedTabs" type="String">
-            <label>The open tabs as JSON, kept for restoreTabs</label>
+        <entry name="pinnedTabs" type="String">
+            <label>The pinned tabs as JSON; they are opened again at the next start</label>
             <default></default>
         </entry>
         <entry name="exitAction" type="Int">

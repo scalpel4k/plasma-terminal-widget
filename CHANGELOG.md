@@ -9,6 +9,17 @@ The widget comes in two halves that are installed separately: the **engine**
 says which halves changed. When the engine changed, updating only the widget
 package is not enough; the widget's settings pages say so if it happens.
 
+## Unreleased
+
+Halves changed: **engine and widget package** — rebuild the engine.
+
+### Changed
+
+- **Pinned tabs replace "Open the tabs from last time".** Right-click a tab
+  and choose *Pin Tab*. Pinned tabs come back at the next start with their
+  layout, profiles and folders. Unpinned tabs do not. The *On start* setting
+  is gone; tabs that were saved by it are not carried over.
+
 ## 1.1.0 — 2026-11-08
 
 Halves changed: **engine and widget package** — rebuild the engine.

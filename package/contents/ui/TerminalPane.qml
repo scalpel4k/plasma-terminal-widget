@@ -53,6 +53,8 @@ Item {
         tabModel.append({
             profileId: profileId,
             startNow: startNow,
+            // A tab that comes back from the saved state was pinned.
+            pinned: restoreIndex !== undefined && restoreIndex >= 0,
             restoreIndex: restoreIndex === undefined ? -1 : restoreIndex,
             title: i18n("Terminal"),
             iconName: "utilities-terminal"
@@ -108,10 +110,15 @@ Item {
         }
     }
 
+    function togglePinned(index) {
+        tabModel.setProperty(index, "pinned", !tabModel.get(index).pinned);
+    }
+
+    // The pinned tabs come back, with their layout, profiles and folders.
     function restoreTabs() {
         let saved = null;
         try {
-            saved = JSON.parse(cfg.savedTabs);
+            saved = JSON.parse(cfg.pinnedTabs);
         } catch (error) {
             saved = null;
         }
@@ -127,33 +134,39 @@ Item {
     }
 
     Component.onCompleted: {
-        if (!(cfg.restoreTabs && restoreTabs())) {
+        if (!restoreTabs()) {
             addTab(PT.TerminalInfo.defaultProfileId(), cfg.autoStart);
         }
     }
 
-    // The open tabs are written down every few seconds while the option is
-    // on; a terminal's folder changes without any signal to wait for. Only a
-    // changed state is written.
+    // The pinned tabs are written down every few seconds; a terminal's folder
+    // changes without any signal to wait for. Only a changed state is written.
     Timer {
         interval: 3000
         repeat: true
-        running: cfg.restoreTabs
+        running: true
         onTriggered: {
             const tabs = [];
+            let current = 0;
             for (let i = 0; i < repeater.count; i++) {
                 const t = repeater.itemAt(i);
                 if (!t) {
                     return;
                 }
+                if (!tabModel.get(i).pinned) {
+                    continue;
+                }
+                if (i === pane.tabIndex) {
+                    current = tabs.length;
+                }
                 tabs.push(t.serialize());
             }
-            const text = JSON.stringify({
-                current: pane.tabIndex,
+            const text = tabs.length > 0 ? JSON.stringify({
+                current: current,
                 tabs: tabs
-            });
-            if (text !== cfg.savedTabs) {
-                cfg.savedTabs = text;
+            }) : "";
+            if (text !== cfg.pinnedTabs) {
+                cfg.pinnedTabs = text;
             }
         }
     }
@@ -358,6 +371,13 @@ Item {
             text: i18n("Rename Tab…")
             icon.name: "edit-rename"
             onTriggered: pane.askRename(tabMenu.index)
+        }
+
+        PlasmaComponents.MenuItem {
+            readonly property bool pinned: tabMenu.index >= 0 && tabMenu.index < tabModel.count && tabModel.get(tabMenu.index).pinned
+            text: pinned ? i18n("Unpin Tab") : i18n("Pin Tab")
+            icon.name: pinned ? "window-unpin" : "pin"
+            onTriggered: pane.togglePinned(tabMenu.index)
         }
 
         PlasmaComponents.MenuItem {
