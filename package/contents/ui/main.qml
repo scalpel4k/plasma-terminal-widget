@@ -13,7 +13,6 @@ import QtQuick.Layouts
 
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
-import org.kde.plasma.extras as PlasmaExtras
 import org.kde.kirigami as Kirigami
 
 PlasmoidItem {
@@ -151,12 +150,12 @@ PlasmoidItem {
             }
         }
 
-        PlasmaExtras.PlaceholderMessage {
+        Kirigami.PlaceholderMessage {
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 2
             visible: paneLoader.engineMissing
 
-            iconName: "utilities-terminal"
+            icon.name: "utilities-terminal"
             text: i18n("Terminal engine not installed")
             // Plasma keeps a failed import until it restarts, so a widget
             // still says this after the engine has been installed. The
@@ -164,7 +163,7 @@ PlasmoidItem {
             // dialog loads the engine afresh.
             explanation: i18n("The terminal is drawn by a compiled QML module that has to be built and installed system-wide; a widget package cannot do that on its own. The project page on GitHub has the commands: install the build dependencies for your distribution, build and install, then restart Plasma.") + " " + i18n("If you have installed it already, restarting Plasma is enough.")
 
-            helpfulAction: QQC2.Action {
+            helpfulAction: Kirigami.Action {
                 icon.name: "internet-services"
                 text: i18n("Open the project page")
                 onTriggered: Qt.openUrlExternally("https://github.com/Cir0cuit/plasma-terminal-widget#build-and-install")
@@ -173,12 +172,12 @@ PlasmoidItem {
 
         // For example a file that an update added a moment ago: Plasma does
         // not see new files in a widget's folder until it restarts.
-        PlasmaExtras.PlaceholderMessage {
+        Kirigami.PlaceholderMessage {
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 2
             visible: paneLoader.paneError.length > 0 && !paneLoader.engineMissing
 
-            iconName: "utilities-terminal"
+            icon.name: "utilities-terminal"
             text: i18n("The terminal could not be loaded")
             // The first error, without the folder each file name starts with.
             explanation: i18n("If the widget was updated a moment ago, restart Plasma.") + "\n\n" + paneLoader.paneError.split("\n")[0].replace(/file:\/\/\S*\//g, "")

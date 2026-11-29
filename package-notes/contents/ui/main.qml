@@ -10,7 +10,6 @@ import QtQuick.Layouts
 
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
-import org.kde.plasma.extras as PlasmaExtras
 import org.kde.kirigami as Kirigami
 
 PlasmoidItem {
@@ -52,18 +51,18 @@ PlasmoidItem {
         Layout.preferredWidth: Kirigami.Units.gridUnit * 24
         Layout.preferredHeight: Kirigami.Units.gridUnit * 20
 
-        PlasmaExtras.PlaceholderMessage {
+        Kirigami.PlaceholderMessage {
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 2
             visible: loader.paneError.length > 0
 
-            iconName: "text-x-generic"
+            icon.name: "text-x-generic"
             text: loader.engineMissing ? i18n("Terminal engine not installed") : i18n("The notes could not be loaded")
             explanation: loader.engineMissing
                 ? i18n("The tab strip comes from the engine of the Terminal widget. Build and install it, then restart Plasma; the project page has the commands.")
                 : i18n("If the widget was updated a moment ago, restart Plasma.") + "\n\n" + loader.paneError.split("\n")[0].replace(/file:\/\/\S*\//g, "")
 
-            helpfulAction: QQC2.Action {
+            helpfulAction: Kirigami.Action {
                 visible: loader.engineMissing
                 icon.name: "internet-services"
                 text: i18n("Open the project page")

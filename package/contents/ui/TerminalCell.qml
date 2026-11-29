@@ -12,7 +12,6 @@ import QtQuick.Layouts
 
 import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents
-import org.kde.plasma.extras as PlasmaExtras
 import org.kde.kirigami as Kirigami
 
 import io.github.cir0cuit.plasmaterminal.core as PT
@@ -267,8 +266,8 @@ Item {
         width: Math.min(parent.width - Kirigami.Units.gridUnit * 2, Kirigami.Units.gridUnit * 20)
         active: tab.sessionEnded || tab.startFailed || (tab.session !== null && tab.session.startedAt === 0)
         visible: active
-        sourceComponent: PlasmaExtras.PlaceholderMessage {
-            iconName: tab.iconName
+        sourceComponent: Kirigami.PlaceholderMessage {
+            icon.name: tab.iconName
             text: {
                 if (tab.startFailed) {
                     return tab.startError;

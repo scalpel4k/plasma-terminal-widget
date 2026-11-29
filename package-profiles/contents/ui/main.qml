@@ -10,7 +10,6 @@ import QtQuick.Layouts
 
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
-import org.kde.plasma.extras as PlasmaExtras
 import org.kde.kirigami as Kirigami
 
 PlasmoidItem {
@@ -52,16 +51,16 @@ PlasmoidItem {
         Layout.preferredWidth: Kirigami.Units.gridUnit * 20
         Layout.preferredHeight: Kirigami.Units.gridUnit * 24
 
-        PlasmaExtras.PlaceholderMessage {
+        Kirigami.PlaceholderMessage {
             anchors.centerIn: parent
             width: parent.width - Kirigami.Units.gridUnit * 2
             visible: loader.failed
 
-            iconName: "utilities-terminal"
+            icon.name: "utilities-terminal"
             text: i18n("Terminal engine not installed")
             explanation: i18n("The profile list comes from the engine of the Terminal widget. Build and install it, then restart Plasma; the project page has the commands.")
 
-            helpfulAction: QQC2.Action {
+            helpfulAction: Kirigami.Action {
                 icon.name: "internet-services"
                 text: i18n("Open the project page")
                 onTriggered: Qt.openUrlExternally("https://github.com/Cir0cuit/plasma-terminal-widget#build-and-install")
