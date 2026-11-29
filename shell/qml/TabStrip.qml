@@ -60,6 +60,16 @@ RowLayout {
                     onTapped: strip.closeRequested(entry.index)
                 }
 
+                // The mark of a pinned tab, visible whatever the icon theme has.
+                Rectangle {
+                    visible: entry.pinned
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: 2
+                    color: Kirigami.Theme.highlightColor
+                }
+
                 TapHandler {
                     acceptedButtons: Qt.RightButton
                     onTapped: strip.tabMenuRequested(entry.index, parent)
@@ -75,6 +85,9 @@ RowLayout {
             Kirigami.Icon {
                 visible: entry.pinned
                 source: "pin"
+                fallback: "window-pin"
+                color: Kirigami.Theme.highlightColor
+                isMask: true
                 Layout.preferredWidth: Kirigami.Units.iconSizes.small
                 Layout.preferredHeight: Kirigami.Units.iconSizes.small
             }
