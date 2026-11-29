@@ -13,8 +13,16 @@ package is not enough; the widget's settings pages say so if it happens.
 
 Halves changed: **engine and widget package** — rebuild the engine.
 
-### Changed
+### Added
+- **Notes widget.** A third widget with notes in tabs and a Markdown preview.
+  It uses the tab strip of the shell module. The notes are kept in the
+  widget's configuration.
 
+### Changed
+- **Edit Profiles** is in the widget's context menu, not in the new-tab menu.
+- The tab strip has no close button and no pin icon: middle-click or the tab's
+  context menu closes a tab, and a pinned tab has a stronger underline.
+- A profile that was just saved is shown as saved in the list and the editor.
 - **Pinned tabs replace "Open the tabs from last time".** Right-click a tab
   and choose *Pin Tab*. Pinned tabs come back at the next start with their
   layout, profiles and folders. Unpinned tabs do not. The *On start* setting

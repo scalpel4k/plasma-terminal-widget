@@ -56,6 +56,13 @@ profiles_package_listed() {
     kpackagetool6 --type Plasma/Applet --list 2>/dev/null | grep -xF "$PROFILES_APPLET_ID" >/dev/null
 }
 
+# The third widget: notes in tabs, with a Markdown preview.
+NOTES_APPLET_ID="io.github.cir0cuit.plasmaterminal.notes"
+
+notes_package_listed() {
+    kpackagetool6 --type Plasma/Applet --list 2>/dev/null | grep -xF "$NOTES_APPLET_ID" >/dev/null
+}
+
 # Where Qt itself says its QML modules live, which is where plasmashell looks.
 qt_qml_dirs() {
     local d tool

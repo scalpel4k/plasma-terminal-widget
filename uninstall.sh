@@ -24,6 +24,10 @@ if command -v kpackagetool6 >/dev/null 2>&1 && profiles_package_listed; then
     kpackagetool6 --type Plasma/Applet --remove "$PROFILES_APPLET_ID" || true
 fi
 
+if command -v kpackagetool6 >/dev/null 2>&1 && notes_package_listed; then
+    kpackagetool6 --type Plasma/Applet --remove "$NOTES_APPLET_ID" || true
+fi
+
 echo "Removing the QML module..."
 if [ -f build/install_manifest.txt ]; then
     as_root xargs -a build/install_manifest.txt rm -f
