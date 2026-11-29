@@ -81,10 +81,10 @@ Item {
         save();
     }
 
-    function addNote() {
+    function addNote(title, text) {
         model.append({
-            title: i18n("Note %1", model.count + 1),
-            text: "",
+            title: title !== undefined ? title : i18n("Note %1", model.count + 1),
+            text: text !== undefined ? text : "",
             iconName: "text-x-generic",
             pinned: false
         });
@@ -105,6 +105,19 @@ Item {
         syncEditor();
         if (wasPinned) {
             save();
+        }
+    }
+
+    // A dropped text file opens in a new note named after the file. Anything
+    // that is not text is skipped.
+    function openFiles(urls) {
+        for (const url of urls) {
+            const text = Shell.TextFile.read(url);
+            if (text === undefined) {
+                continue;
+            }
+            const path = decodeURIComponent(String(url));
+            addNote(path.substring(path.lastIndexOf("/") + 1), text);
         }
     }
 
@@ -210,6 +223,25 @@ Item {
                 onLinkActivated: link => Qt.openUrlExternally(link)
             }
         }
+    }
+
+    DropArea {
+        id: dropArea
+        anchors.fill: parent
+        onDropped: drop => {
+            if (drop.hasUrls) {
+                pane.openFiles(drop.urls);
+                drop.acceptProposedAction();
+            }
+        }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        visible: dropArea.containsDrag
+        color: Qt.alpha(Kirigami.Theme.highlightColor, 0.15)
+        border.color: Kirigami.Theme.highlightColor
+        border.width: 2
     }
 
     PlasmaComponents.Menu {
