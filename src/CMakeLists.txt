@@ -29,6 +29,8 @@ qt_add_qml_module(plasmaterminalcoreplugin
         terminalprofiles.cpp
         terminalshortcuts.cpp
         terminalprofilewrite.cpp
+        profilefile.h
+        profilefile.cpp
         profilepaths.h
         profilepaths.cpp
         foreigntypes.h

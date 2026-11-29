@@ -5,6 +5,7 @@
 
 #include "terminalinfo.h"
 
+#include "profilefile.h"
 #include "profilepaths.h"
 
 #include <QDir>
@@ -17,12 +18,8 @@
 
 namespace
 {
-// QSettings splits an unquoted value that contains commas into a list.
 QString joined(const QVariant &value)
 {
-    if (value.metaType().id() == QMetaType::QStringList) {
-        return value.toStringList().join(QLatin1Char(','));
-    }
     return value.toString();
 }
 
@@ -94,7 +91,7 @@ QVariantList TerminalInfo::profiles() const
                 continue;
             }
             seen << file;
-            QSettings settings(dir + QLatin1Char('/') + file, QSettings::IniFormat);
+            const ProfileFile settings(dir + QLatin1Char('/') + file);
             QVariantMap entry;
             entry[QStringLiteral("id")] = file;
             entry[QStringLiteral("name")] = settings.value(QStringLiteral("General/Name"), QFileInfo(file).completeBaseName()).toString();
@@ -135,13 +132,13 @@ QVariantMap TerminalInfo::profile(const QString &id) const
     QString current = path;
     for (int depth = 0; depth < 4 && !current.isEmpty() && !chain.contains(current); ++depth) {
         chain.prepend(current);
-        QSettings settings(current, QSettings::IniFormat);
+        const ProfileFile settings(current);
         const QString parent = QFileInfo(settings.value(QStringLiteral("General/Parent")).toString()).fileName();
         current = parent.endsWith(QLatin1String(".profile")) ? ProfilePaths::find(parent) : QString();
     }
 
     for (const QString &file : std::as_const(chain)) {
-        QSettings s(file, QSettings::IniFormat);
+        const ProfileFile s(file);
         auto set = [&](const QString &key, const QString &name) {
             if (s.contains(key)) {
                 out[name] = s.value(key);
@@ -159,7 +156,7 @@ QVariantMap TerminalInfo::profile(const QString &id) const
             out[QStringLiteral("directory")] = joined(s.value(QStringLiteral("General/Directory")));
         }
         if (s.contains(QStringLiteral("General/Environment"))) {
-            out[QStringLiteral("environment")] = s.value(QStringLiteral("General/Environment")).toStringList();
+            out[QStringLiteral("environment")] = s.value(QStringLiteral("General/Environment")).toString().split(QLatin1Char(','), Qt::SkipEmptyParts);
         }
 
         readFont(out, joined(s.value(QStringLiteral("Appearance/Font"))), *this);
