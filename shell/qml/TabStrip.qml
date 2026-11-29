@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 // The tab buttons and the button that offers the profiles for a new tab.
+// A tab closes with a middle click or from its context menu.
 
 import QtQuick
 import QtQuick.Layouts
@@ -60,14 +61,15 @@ RowLayout {
                     onTapped: strip.closeRequested(entry.index)
                 }
 
-                // The mark of a pinned tab, visible whatever the icon theme has.
+                // The mark of a pinned tab. The selected tab is tinted with the
+                // highlight colour, so the mark there takes the text colour.
                 Rectangle {
                     visible: entry.pinned
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
-                    height: 2
-                    color: Kirigami.Theme.highlightColor
+                    height: 3
+                    color: entry.isCurrent ? Kirigami.Theme.textColor : Kirigami.Theme.highlightColor
                 }
 
                 TapHandler {
@@ -79,29 +81,6 @@ RowLayout {
                     acceptedButtons: Qt.LeftButton
                     onDoubleTapped: strip.renameRequested(entry.index)
                 }
-            }
-
-            // A pinned tab is restored at the next start.
-            Kirigami.Icon {
-                visible: entry.pinned
-                source: "pin"
-                fallback: "window-pin"
-                color: Kirigami.Theme.highlightColor
-                isMask: true
-                Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                Layout.preferredHeight: Kirigami.Units.iconSizes.small
-            }
-
-            PlasmaComponents.ToolButton {
-                icon.name: "tab-close"
-                display: PlasmaComponents.AbstractButton.IconOnly
-                text: i18n("Close tab")
-                visible: entry.isCurrent || strip.tabs.count > 1
-                opacity: entry.isCurrent ? 1 : 0.5
-                onClicked: strip.closeRequested(entry.index)
-                PlasmaComponents.ToolTip.text: text
-                PlasmaComponents.ToolTip.visible: hovered
-                PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
         }
     }

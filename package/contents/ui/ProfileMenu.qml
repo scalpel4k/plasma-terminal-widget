@@ -15,7 +15,6 @@ PlasmaComponents.Menu {
 
     // Emitted with the profile's id; empty means "the widget's settings".
     signal chosen(string profileId)
-    signal editRequested
 
     property var entries: []
 
@@ -29,14 +28,6 @@ PlasmaComponents.Menu {
                 icon: "utilities-terminal"
             }
         ];
-    }
-
-    PlasmaComponents.MenuSeparator {}
-
-    PlasmaComponents.MenuItem {
-        text: i18n("Edit Profiles…")
-        icon.name: "configure"
-        onTriggered: menu.editRequested()
     }
 
     Instantiator {

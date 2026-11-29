@@ -345,7 +345,6 @@ Item {
     ProfileMenu {
         id: profileMenu
         onChosen: profileId => pane.addTab(profileId, true)
-        onEditRequested: pane.managingProfiles = true
         onClosed: pane.focusTerminal()
     }
 
@@ -567,6 +566,11 @@ Item {
             icon.name: "edit-clear-history"
             enabled: pane.session !== null
             onTriggered: pane.session.clearAll()
+        },
+        PlasmaCore.Action {
+            text: i18n("Edit Profiles…")
+            icon.name: "configure"
+            onTriggered: pane.managingProfiles = true
         },
         PlasmaCore.Action {
             text: i18n("Open in Konsole")
